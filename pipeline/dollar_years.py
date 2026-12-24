@@ -34,9 +34,18 @@ RELEASES = {
     },
 }
 
+# Consumer Price Index for All Urban Consumers, U.S. city average, annual averages (BLS). Used only to
+# say what a figure in one year's dollars is worth in another's, and always labelled as our restatement.
+CPI_U = {2022: 292.655, 2024: 313.689}
+
 MIN_GRADUATES = 100  # below this ED's counts are too coarse to place a program near the line
 MIN_PROGRAMS = 100  # fewer programs near the line than this is no answer
 TOLERANCE = 0.05  # two years of prices moved 7% from 2022 to 2024
+
+
+def restate(amount: float, year: int, to: int) -> float:
+    """`amount`, stated in `year` dollars, in `to` dollars."""
+    return amount * CPI_U[to] / CPI_U[year]
 
 
 def check_release(release: str) -> tuple[bool, str]:

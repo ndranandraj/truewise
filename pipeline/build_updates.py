@@ -123,8 +123,8 @@ CORRECTIONS = [
         "body": (
             "Where ED publishes no four-year earnings for a program, this site uses the one-year "
             "figure and marks it. From launch in July 2026 until this update, those one-year figures "
-            "were in 2022 dollars, while the high-school lines beside them were in 2024 dollars. That "
-            "made these programs look worse than they should have. Restating the one-year figures in "
+            "were earnings measured in 2020 and 2021 and stated in 2022 dollars, while the high-school "
+            "lines beside them were in 2024 dollars. That made these programs look worse than they should have. Restating the one-year figures in "
             "2024 dollars with the Consumer Price Index, we estimate that 206 of the 1,326 "
             "undergraduate programs counted as falling short on one-year earnings would not have, and "
             "that the headline would have been 4,102 of 41,198 (10.0%) instead of 4,308 (10.5%), still "
@@ -137,6 +137,20 @@ CORRECTIONS = [
             "checked them. A data update now stops if they differ."
         ),
         "link": "/methodology/#the-headline-number-in-full",
+    },
+    {
+        "date": "December 2026",
+        "title": "Graduate-program finding: the top of its range rests on a figure in 2022 dollars",
+        "body": (
+            "The finding compares graduate programs' earnings with one national line for bachelor's "
+            "degree holders, $58,000 to $66,000. The top of that range rests on a National Center for "
+            "Education Statistics figure of $66,600, which is in 2022 dollars, while the earnings are "
+            "in 2024 dollars. The page now says so beside its range. In 2024 dollars that figure is "
+            "about $71,400, and 4,560 programs fall below it, against 3,515 at $66,000. The range itself "
+            "has not changed yet. The finding still calls it a likely overestimate, because the "
+            "federal rule holds each program to the lowest of three figures and exempts many."
+        ),
+        "link": "/findings/stats-grad-exposure/",
     },
     {
         "date": "December 2026",

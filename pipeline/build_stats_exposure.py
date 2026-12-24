@@ -23,6 +23,7 @@ import duckdb
 from pipeline.build_college_pages import BASE, BEACON, FOOTER, esc, head, money
 from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.config import PARQUET_DIR, ROOT
+from pipeline.dollar_years import RELEASES, restate
 from pipeline.og_images import card as render_card
 from pipeline.program_unit import programs_sql
 from pipeline.tokens_gen import BAD as OG_BAD
@@ -34,6 +35,11 @@ BENCHMARKS = [50000, 55000, 58000, 60000, 62000, 64000, 66000, 70000]
 # holders working full-time year-round, $66,600 in 2022. Lower bound: the rule's broader "working"
 # population (part-time included) runs below the full-time figure. See the citation on the page.
 BAND = (58000, 66000)
+# That NCES figure is in constant 2022 dollars, and the earnings are in the release's dollars (2024). The
+# page says so beside its range, with the count at the restated figure; the band itself is unchanged.
+NCES_LINE, NCES_YEAR = 66600, 2022
+EARNINGS_YEAR = RELEASES[SCORECARD_RELEASE]["four_year"]
+NCES_RESTATED = round(restate(NCES_LINE, NCES_YEAR, EARNINGS_YEAR), -2)
 REF = 60000  # illustrative reference benchmark for the breakdowns
 
 
@@ -93,6 +99,7 @@ def compute_exposure(con) -> dict:
 
     return {
         "hs_line": lines[0][0],
+        "below_restated": _below(NCES_RESTATED),
         "total": total,
         "denom": denom,
         "curve": curve,
@@ -142,7 +149,10 @@ def render_page(s) -> str:
         f"four-year earnings (about 1 in 5 of {s['total']:,}; the rest are privacy-suppressed). "
         f"<b>Treat this as a likely overestimate.</b> The final rule does not hold graduate programs to one "
         f"national line: each is held to the lowest of three bachelor's-holder figures, and many get a $1 "
-        f"threshold that exempts them. The true count is very likely lower, and we cannot yet say by how much.</div>\n"
+        f"threshold that exempts them. The true count is very likely lower, and we cannot yet say by how much. "
+        f"One thing works the other way: the top of the range rests on a figure in {NCES_YEAR} dollars "
+        f"({money(NCES_LINE)}), while the earnings are in {EARNINGS_YEAR} dollars. In {EARNINGS_YEAR} dollars it is "
+        f"about <b>{money(NCES_RESTATED)}</b>, and {s['below_restated']:,} programs fall below that.</div>\n"
     )
     p.append(
         '    <p class="src">This is <b>exposure on the most recent snapshot, not a prediction</b>. '
@@ -230,7 +240,9 @@ def render_page(s) -> str:
         "same-field data is too thin, the threshold is set to <b>$1</b>, which ED estimates exempts about "
         "2,650 graduate programs.</li>\n"
         "      <li><b>What this page applies instead.</b> One figure, a national bachelor's-holder median. "
-        "NCES puts it at <b>$66,600</b> for full-time year-round workers (2022), and the rule's broader "
+        f"NCES puts it at <b>{money(NCES_LINE)}</b> for full-time year-round workers in {NCES_YEAR}, in "
+        f"{NCES_YEAR} dollars (about {money(NCES_RESTATED)} in {EARNINGS_YEAR} dollars, restated with the Consumer "
+        "Price Index), and the rule's broader "
         "working population runs lower, hence the $58,000 to $66,000 band. This page does not apply the "
         "same-field comparison or the $1 exemption, because the field-level Census figures are not in "
         "this dataset. The exemption can only reduce the count, and the field comparison lowers most "

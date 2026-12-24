@@ -42,6 +42,11 @@ def test_a_release_nobody_recorded_or_with_different_years_fails(monkeypatch):
     assert not dy.check_release("2099-01-01")[0]
 
 
+def test_restating_a_figure_uses_the_price_index_both_ways():
+    assert round(dy.restate(66600, 2022, 2024), -2) == 71400
+    assert dy.restate(dy.restate(100, 2022, 2024), 2024, 2022) == pytest.approx(100)
+
+
 def test_the_implied_line_agrees_or_the_check_fails():
     assert dy.check_one_year_line(_programs(35000), 35678)[0]
     # The June 2026 case: ED counted against a line near $30,000 and the site used $36,082.

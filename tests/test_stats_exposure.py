@@ -57,6 +57,10 @@ def test_page_bakes_the_range(tmp_path, monkeypatch):
     assert "2 to 4</b> graduate programs" in h  # the band range, from the data
     assert '<link rel="canonical" href="https://truewise.dev/findings/stats-grad-exposure/"' in h
     assert "not a prediction" in h  # the honesty caveat is present
+    # The NCES figure behind the top of the range is in 2022 dollars; the box with the range says so.
+    box = " ".join(h[h.index('<div class="verdict">') :].split("</div>")[0].split())
+    assert "in 2022 dollars ($66,600), while the earnings are in 2024 dollars" in box
+    assert "about <b>$71,400</b>, and 4 programs fall below that" in box  # not the $90,000 one
     # The high-school line comes from the data; June's, typed in, outlived June's data.
     assert "The national high-school-graduate line is $35,678" in h
     assert "—" not in h and "&mdash;" not in h
