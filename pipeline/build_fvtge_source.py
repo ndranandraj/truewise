@@ -4,14 +4,18 @@ it does not recognise.
 ED attached "List of Institutions That Previously Submitted FVT/GE Data" to electronic announcement
 GENERAL-26-49 (11 August 2026) and re-publishes it as institutions report. Each version lists, for
 every institution in scope, the status ED recorded for each required FVT/GE file component as of the
-date ED compiled it. Two releases are registered here:
+date ED compiled it. Three releases are registered here:
 
   2026-08-06  compiled 6 August, published 11 August: 4,635 institutions, seven components (the
-              2024 and 2025 reporting cycles). The live finding is built from this one, and its
-              output, published/fvtge_reporting.parquet, is unchanged by this module.
+              2024 and 2025 reporting cycles). The finding was first built from this one. It is kept
+              as published/fvtge_reporting_2026-08-06.parquet, for what changed since.
   2026-10-05  compiled 5 October, published 8 October: 4,674 institutions, ten components (adds the
               2026 cycle), ED's new statuses ("Not Required*", "Update: No Longer Required"), and
               separate prior, current and total counts.
+  2026-12-07  compiled 7 December, published 11 December: 4,702 institutions, October's layout. ED
+              dropped "Not Required" and widened "Update: No Longer Required" from inactive OPEIDs to
+              colleges its revised calculation no longer requires to report. The finding uses this one,
+              published/fvtge_reporting.parquet.
 
 The rules, in the order they are checked. A file that breaks any of them is refused with the reason;
 nothing is guessed, renamed or mapped onto an older meaning.
@@ -45,7 +49,7 @@ values with the same types, before it replaces the target. Paths reach SQL only 
 parameters, so any filename works. On any failure the existing output is left untouched.
 
 Usage (from repo root, with the spreadsheet in data/raw/):
-    python -m pipeline.build_fvtge_source                                  # 2026-08-06, as before
+    python -m pipeline.build_fvtge_source                                  # 2026-12-07, the finding's
     python -m pipeline.build_fvtge_source --release 2026-10-05 --out PATH  # writes PATH only
 """
 
@@ -55,7 +59,7 @@ import argparse
 import hashlib
 import io
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import duckdb
@@ -120,7 +124,7 @@ AUG = Release(
             "https://fsapartners.ed.gov/sites/default/files/2026-08/FVTGEDataReportingFinal.xlsx",
         ),
     ),
-    default_out=ROOT / "published" / "fvtge_reporting.parquet",
+    default_out=ROOT / "published" / "fvtge_reporting_2026-08-06.parquet",
 )
 OCT = Release(
     compiled="2026-10-05",
@@ -194,12 +198,45 @@ OCT = Release(
         ),
         ("source_sha256", "76b99260cdb97714fffead6ed2f11c2216d04fb0d0637c7a0454d1fa116923c8"),
     ),
-    default_out=None,  # decided at release; until then --out is required
+    default_out=None,  # never the finding's own list, so --out is required
 )
-RELEASES = {r.compiled: r for r in (AUG, OCT)}
+DEC = replace(
+    OCT,  # the same columns, counts, flags and Frequencies groups as October
+    compiled="2026-12-07",
+    published="2026-12-11",
+    path=RAW_DIR / "fvtge-updates" / "FVTTransparencySpreadsheetDec112026.xlsx",
+    sha256="6f44aae8514af85fc4fdd2ca36bf4329d38c890e5e529d5d27d8a68b021915ad",
+    url="https://fsapartners.ed.gov/sites/default/files/2026-12/FVTTransparencySpreadsheetDec112026.xlsx",
+    compile_phrase="compiled on December 7th, 2026",
+    statuses=frozenset(
+        {"Submitted", "Not Submitted", "Not Required*", "Update: No Longer Required"}
+    ),
+    extra=(
+        ("compiled", "2026-12-07"),
+        ("published", "2026-12-11"),
+        (
+            "source_url",
+            "https://fsapartners.ed.gov/sites/default/files/2026-12/FVTTransparencySpreadsheetDec112026.xlsx",
+        ),
+        ("source_sha256", "6f44aae8514af85fc4fdd2ca36bf4329d38c890e5e529d5d27d8a68b021915ad"),
+    ),
+    default_out=ROOT / "published" / "fvtge_reporting.parquet",
+)
+RELEASES = {r.compiled: r for r in (AUG, OCT, DEC)}
 # The list the live finding is built from, which a check of ED's page compares against
 # (pipeline/source_freshness.py). It moves when the finding does; a test holds it to the published file.
-SOURCE_URL = AUG.url
+SOURCE_URL = DEC.url
+# Lists ED published before the finding's, which its page still links. They are not news. Not every
+# one is registered above: the 28 August, 25 September and 16 November lists were never used.
+EARLIER_LISTS = frozenset(
+    {
+        "FVTGEDataReportingFinal.xlsx",
+        "FVTGEDataReportingFinalUpdatedAug2826.xlsx",
+        "FVTGEDataReportingSept252026.xlsx",
+        "FVTGEDataReportingOct082026.xlsx",
+        "FVTTransparencySpreadsheetNovember16thFinal.xlsx",
+    }
+)
 
 
 def refuse(msg: str) -> None:
@@ -390,7 +427,7 @@ def write(release: Release, body: list[dict], out: Path) -> None:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("--release", default=AUG.compiled, choices=sorted(RELEASES))
+    ap.add_argument("--release", default=DEC.compiled, choices=sorted(RELEASES))
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
     release = RELEASES[a.release]

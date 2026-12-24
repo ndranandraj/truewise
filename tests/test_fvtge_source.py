@@ -28,7 +28,7 @@ ROOT = S.ROOT
 
 def _row(rel, op, name="A College", state="CA", control="Public", prior=None, current=None):
     comps = dict(zip(S.PRIOR, prior or ["Submitted"] * 7, strict=True))
-    if rel is S.OCT:
+    if S.CURRENT[0] in rel.columns:
         comps |= dict(zip(S.CURRENT, current or ["Submitted"] * 3, strict=True))
     out = {"opeid6": op, "instnm": name, "stabbr": state, "control": control, **comps}
     for num, (group, flag, yes, no) in rel.counts.items():
@@ -53,7 +53,7 @@ def _book(path, rel, rows, *, header=None, raw_rows=None, freq_edit=None, phrase
     for r in raw_rows if raw_rows is not None else [[d.get(c) for c in cols] for d in rows]:
         data.append(r)
     freq = wb.create_sheet("Frequencies")
-    counted = rel is S.OCT
+    counted = "Count (N)" in rel.freq_header
     freq.append(list(rel.freq_header))
     for var, label in zip(
         S.FREQ_IDENTIFIERS, ("Six-digit OPEID code", "Name", "State"), strict=True
@@ -474,8 +474,20 @@ def test_october_without_an_output_path_fails_before_reading_or_writing(tmp_path
     )
     with pytest.raises(SystemExit, match="pass --out"):
         S.main(["--release", "2026-10-05"])
-    assert S.AUG.default_out == ROOT / "published" / "fvtge_reporting.parquet"
     assert S.OCT.default_out is None
+    # The finding's list, and August's kept beside it for what changed since. Never the same file.
+    assert S.DEC.default_out == ROOT / "published" / "fvtge_reporting.parquet"
+    assert S.AUG.default_out == ROOT / "published" / "fvtge_reporting_2026-08-06.parquet"
+
+
+def test_december_refuses_a_status_ed_dropped(tmp_path):
+    """December has October's layout, but ED no longer uses "Not Required" (without the asterisk). It
+    coming back would mean ED changed its definitions again, so the file is refused, not mapped."""
+    ok = [_row(S.DEC, "001001"), _row(S.DEC, "001002", prior=["Not Required*"] * 7)]
+    assert len(S.read_rows(_book(tmp_path / "ok.xlsx", S.DEC, ok))) == 2
+    old = [_row(S.DEC, "001001"), _row(S.DEC, "001002", prior=["Not Required"] + ["Submitted"] * 6)]
+    with pytest.raises(SystemExit, match="unknown submission status"):
+        S.read_rows(_book(tmp_path / "old.xlsx", S.DEC, old))
 
 
 def test_source_url_is_the_list_the_published_file_came_from():
@@ -494,11 +506,24 @@ def test_source_url_is_the_list_the_published_file_came_from():
 def test_august_reproduces_the_published_file_exactly(tmp_path):
     out = tmp_path / "aug.parquet"
     S.write(S.AUG, S.read_rows(S.AUG), out)
-    pub = ROOT / "published" / "fvtge_reporting.parquet"
+    pub = S.AUG.default_out
     a = duckdb.sql(f"SELECT * FROM '{pub}' ORDER BY opeid6").fetchall()
     b = duckdb.sql(f"SELECT * FROM '{out}' ORDER BY opeid6").fetchall()
     types = lambda p: duckdb.sql(f"DESCRIBE SELECT * FROM '{p}'").fetchall()  # noqa: E731
     assert len(a) == 4635 and a == b and types(pub) == types(out)
+
+
+@pytest.mark.skipif(not S.DEC.path.exists(), reason="ED's December file is not in data/raw here")
+def test_december_reproduces_the_published_file_and_agrees_with_ed(tmp_path):
+    out = tmp_path / "dec.parquet"
+    S.write(S.DEC, S.read_rows(S.DEC), out)
+    q = lambda p: duckdb.sql(f"SELECT * FROM '{p}' ORDER BY opeid6").fetchall()  # noqa: E731
+    assert q(out) == q(S.DEC.default_out) and len(q(out)) == 4702
+    n = duckdb.sql(
+        f"SELECT count(*) FILTER (num_miss_prior > 0), count(*) FILTER (num_miss_prior = 7), "
+        f"count(*) FILTER (num_miss_current > 0), count(*) FILTER (num_miss_total > 0) FROM '{out}'"
+    ).fetchone()
+    assert n == (1056, 307, 680, 1223)  # ED's own Frequencies sheet
 
 
 @pytest.mark.skipif(not S.OCT.path.exists(), reason="ED's October file is not in data/raw here")

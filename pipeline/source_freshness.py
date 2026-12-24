@@ -19,6 +19,7 @@ import sys
 import requests
 
 from pipeline.build_canonical_profiles import SCORECARD_RELEASE
+from pipeline.build_fvtge_source import EARLIER_LISTS
 from pipeline.build_fvtge_source import SOURCE_URL as FVTGE_SOURCE_URL
 from pipeline.config import BULK_FILES, SCORECARD_DATA_HOME
 from pipeline.download import HEADERS
@@ -57,14 +58,17 @@ def fvtge_lists(page: str) -> list[str]:
     return list(dict.fromkeys(names))
 
 
-def fvtge_newer(page: str, source_url: str) -> list[str]:
-    """Lines naming each listed workbook other than the one the site was built from."""
+def fvtge_newer(page: str, source_url: str, earlier: frozenset[str] = frozenset()) -> list[str]:
+    """Lines naming each listed workbook that is neither the one the site was built from nor one ED
+    published before it. ED leaves its older lists linked."""
     current = source_url.rsplit("/", 1)[-1]
     listed = fvtge_lists(page)
     if current not in listed:
         raise ValueError(f"{current} is no longer linked: ED may have replaced it")
     return [
-        f"FVT/GE list: ED also links {x}, the site uses {current}" for x in listed if x != current
+        f"FVT/GE list: ED also links {x}, the site uses {current}"
+        for x in listed
+        if x != current and x not in earlier
     ]
 
 
@@ -79,7 +83,11 @@ def main() -> int:
     unreadable = False
     for label, url, read in (
         ("College Scorecard", SCORECARD_DATA_HOME, lambda t: scorecard_newer(t, SCORECARD_RELEASE)),
-        ("FVT/GE reporting list", FVTGE_PAGE, lambda t: fvtge_newer(t, FVTGE_SOURCE_URL)),
+        (
+            "FVT/GE reporting list",
+            FVTGE_PAGE,
+            lambda t: fvtge_newer(t, FVTGE_SOURCE_URL, EARLIER_LISTS),
+        ),
     ):
         try:
             found = read(_get(url))

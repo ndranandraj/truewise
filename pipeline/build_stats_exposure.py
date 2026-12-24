@@ -21,6 +21,8 @@ from __future__ import annotations
 import duckdb
 
 from pipeline.build_college_pages import BASE, BEACON, FOOTER, esc, head, money
+from pipeline.build_fvtge import _date
+from pipeline.build_fvtge_source import DEC
 from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.config import PARQUET_DIR, ROOT
 from pipeline.dollar_years import RELEASES, restate
@@ -300,7 +302,7 @@ def render_index() -> str:
     p.append(
         '      <li><a href="/findings/fvtge-reporting/">Which colleges had not filed their federal '
         'earnings-transparency data?</a><div class="meta">The Department of Education\u2019s list of '
-        "colleges that had not submitted required FVT/GE files as of 6 August 2026, searchable, with "
+        f"colleges that had not submitted required FVT/GE files as of {_date(DEC.compiled)}, searchable, with "
         "what the College Scorecard shows about them.</div></li>\n"
     )
     p.append(
