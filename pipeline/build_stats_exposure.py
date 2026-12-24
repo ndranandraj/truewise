@@ -83,7 +83,16 @@ def compute_exposure(con) -> dict:
         "FROM grad WHERE earn IS NOT NULL"
     ).fetchall()[0]
 
+    # The national high-school line, from the data: June's was typed into the page and outlived June.
+    lines = con.sql(
+        "SELECT DISTINCT earnings_threshold_national FROM grad "
+        "WHERE earnings_threshold_national IS NOT NULL"
+    ).fetchall()
+    if len(lines) != 1:
+        raise SystemExit(f"expected one national high-school line, found {lines}")
+
     return {
+        "hs_line": lines[0][0],
         "total": total,
         "denom": denom,
         "curve": curve,
@@ -163,7 +172,7 @@ def render_page(s) -> str:
     p.append(
         f'    <p class="src">Grad-program four-year earnings run higher than undergraduate: median '
         f"<b>{money(s['median'])}</b> (10th percentile {money(s['p10'])}, 75th {money(s['p75'])}). "
-        "The high-school-graduate benchmark used for undergraduate programs is about $36,082; graduate "
+        f"The national high-school-graduate line is {money(s['hs_line'])}; graduate "
         "programs are held to the higher bachelor's-holder line instead.</p>\n"
     )
 

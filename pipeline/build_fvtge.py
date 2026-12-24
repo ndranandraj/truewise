@@ -53,13 +53,15 @@ OUT_DIR = SITE / "findings" / SLUG
 # presentation change, never automatically on a cosmetic or unrelated deploy. The data's own date
 # ("as of 6 August 2026") comes from ED's compile date and is separate.
 PUBLISHED_ON = "23 Sep 2026"
-UPDATED_ON = "4 Nov 2026"
-# ED's page, read 4 November 2026: lists updated 28 August, 25 September and 8 October. The counts
-# below stay on the 6 August list until a later list is recounted by the same method (draft PR #17).
+UPDATED_ON = "23 Dec 2026"
+# ED's page, read 23 December 2026: lists updated 28 August, 25 September, 8 October, 16 November and
+# 11 December. The counts below stay on the 6 August list until a later list is recounted by the same
+# method (draft PR #17). ED's "approximately 1,200" covers three cycles, so it is not a later value of
+# this page's count, which covers two. The homepage repeats the date and figure; a test compares them.
 NEWER_LISTS_NOTE = (
-    "ED has published newer lists since, most recently on 8 October 2026, and says nearly 1,400 "
-    "institutions still have files outstanding for these two cycles. This page has not been "
-    "recounted from them."
+    "ED has published newer lists since, most recently on 11 December 2026. It now says about 1,200 "
+    "institutions have not reported everything due for the 2024, 2025 and 2026 cycles together; "
+    "this page covers the 2024 and 2025 cycles and has not been recounted."
 )
 
 COMPONENT_LABELS = [

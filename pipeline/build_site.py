@@ -258,7 +258,9 @@ def build_model(con) -> tuple[dict, dict, dict]:
                 # Baylor's 16.45% became 16.5% and then read 17%.
                 s["pell"] = round(pell, 4)
             if first_gen is not None:
-                s["first_gen"] = round(first_gen, 4)
+                # Kept whole: ED publishes ten places, and trimming to four rounded twice again
+                # (Gadsden State's 51.495% became 51.50% and read 52%).
+                s["first_gen"] = first_gen
             if compl is not None:
                 s["completion"] = round(compl, 4)
 

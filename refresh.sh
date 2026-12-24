@@ -38,6 +38,8 @@ fi
 # also writes the dated value_check_snapshot.parquet, which is what makes a future diff possible.
 step "2/7 Rebuild the spine from the raw CSVs"
 $PYTHON -m pipeline.build_spine
+# Stops here if ED's own counts show its earnings and high-school lines are in different dollars.
+$PYTHON -m pipeline.dollar_years
 
 step "3/7 Recompute Value Check, and write the dated monitor snapshot"
 $PYTHON -m pipeline.value_check

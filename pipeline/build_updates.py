@@ -99,16 +99,18 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 # what the page said before and what it says now, so a reader who quoted the old figure can see why.
 CORRECTIONS = [
     {
-        "date": "November 2026",
+        "date": "December 2026",
         "title": "New College Scorecard data: the headline moves from 1 in 10 to 1 in 11",
         "body": (
             "The Department of Education published new College Scorecard files on 15 October and "
             "2 November 2026, and every college figure here now comes from them. Undergraduate "
             "programs whose graduates earn less than a typical high-school graduate went from 4,308 "
-            "of 41,198 (10.5%) to 3,891 of 42,429 (9.2%). This is new data, not a correction. About "
-            "half of the change comes from ED's new high-school lines, based on 2024 Census estimates "
-            "and lower in most states, and about half from newer one-year earnings and the programs "
-            "ED added and removed. Almost no four-year earnings figure changed. ED's new file gives "
+            "of 41,198 (10.5%) to 3,891 of 42,429 (9.2%). Part of that change is new data, and part "
+            "corrects a comparison this site had wrong, described in the next entry. ED's new "
+            "high-school lines, based on 2024 Census estimates and lower in most states, would alone "
+            "take 10.5% to 9.8%. ED's new one-year earnings, with the programs it added and removed, "
+            "would alone take it to 9.9%, and we estimate that most of that step is the correction. "
+            "Where ED published a four-year figure in both files, it did not change. ED's new file gives "
             "no high-school line for Puerto Rico, so its 554 programs with a verdict, 47 of which "
             "fell short, now have none. It also dropped 156 schools that had pages here, often a "
             "sign a school has closed or merged; their addresses now lead to a page that lists them."
@@ -116,7 +118,28 @@ CORRECTIONS = [
         "link": "/methodology/#the-headline-number-in-full",
     },
     {
-        "date": "November 2026",
+        "date": "December 2026",
+        "title": "Programs judged on one-year earnings were compared with a high-school line in later dollars",
+        "body": (
+            "Where ED publishes no four-year earnings for a program, this site uses the one-year "
+            "figure and marks it. From launch in July 2026 until this update, those one-year figures "
+            "were in 2022 dollars, while the high-school lines beside them were in 2024 dollars. That "
+            "made these programs look worse than they should have. Restating the one-year figures in "
+            "2024 dollars with the Consumer Price Index, we estimate that 206 of the 1,326 "
+            "undergraduate programs counted as falling short on one-year earnings would not have, and "
+            "that the headline would have been 4,102 of 41,198 (10.0%) instead of 4,308 (10.5%), still "
+            "1 in 10. We estimate that wrong verdicts appeared on 213 college pages, and the dollar "
+            "gap beside every one-year figure was too low. The 38,287 programs judged on four-year "
+            "earnings were not affected. In ED's new files, one-year earnings, four-year earnings and "
+            "the high-school lines are all in 2024 dollars, so the comparison is now like for like. "
+            "The version 0.1.0 dataset, released in August 2026, still has the old comparison. ED "
+            "states dollar years in its data dictionary, not in the data files, and we had not "
+            "checked them. A data update now stops if they differ."
+        ),
+        "link": "/methodology/#the-headline-number-in-full",
+    },
+    {
+        "date": "December 2026",
         "title": "FVT/GE finding: its earnings figures counted graduate programs",
         "body": (
             "The finding compares how often graduates earn less than a typical high-school graduate "
@@ -129,7 +152,7 @@ CORRECTIONS = [
         "link": "/findings/fvtge-reporting/#earnings",
     },
     {
-        "date": "November 2026",
+        "date": "December 2026",
         "title": "High schools: students-per-counselor figures that could not be real",
         "body": (
             "High School Compare showed a students-per-counselor ratio for every school that reported "
@@ -137,27 +160,28 @@ CORRECTIONS = [
             "full-time counselors for 2,721 students, which read as 9:1. These counts are in the "
             "federal data as filed. For the 50 schools reporting ten or more counselors at fewer than "
             "50 students each, Compare now shows the count as filed and no ratio, and those schools "
-            "no longer count towards their state's median on High School rankings. Nine state medians "
-            "move, most by one or two students; Oregon moves most, from 248 to 258. At one school, "
+            "no longer count towards their state's median on High School rankings. Eleven medians "
+            "move: eight states by one student, the District of Columbia by three, South Dakota by "
+            "five, and Oregon by ten, from 248 to 258. At one school, "
             "Kalama High, one figure fills the counselor, police and guard columns, so its police and "
             "guard answers now read as not reported. The published dataset keeps every count as filed."
         ),
         "link": "/methodology/#k12",
     },
     {
-        "date": "November 2026",
-        "title": "College lookup and Compare: some percentages read one point too high",
+        "date": "December 2026",
+        "title": "College lookup and Compare: some percentages read one point off",
         "body": (
             "Pell, first-generation and completion shares were rounded twice, so a school at 16.45% "
-            "became 16.5% and then read 17%. On the data published through October, this affected "
-            "225 Pell shares, 205 first-generation shares and 196 completion rates, each by one "
-            "point. They are now rounded once. College profiles' earnings and cost figures were not "
+            "became 16.5% and then read 17%. On the June data, this put 223 Pell "
+            "shares, 200 first-generation shares and 195 completion rates one point off, nearly always "
+            "too high. They are now rounded once. College profiles' earnings and cost figures were not "
             "affected."
         ),
         "link": "/methodology/",
     },
     {
-        "date": "November 2026",
+        "date": "December 2026",
         "title": "College lookup: website links that did not reach the school",
         "body": (
             "The Department of Education's website field is free text, and the college lookup turned "
@@ -170,7 +194,7 @@ CORRECTIONS = [
         "link": "/methodology/",
     },
     {
-        "date": "November 2026",
+        "date": "December 2026",
         "title": "Bachelor's majors with the lowest debt relative to earnings gain: 21 tied fields were left out",
         "body": (
             "This list stopped at 25 rows, but 23 fields show the same figure, 0.5 years, for its last "
