@@ -227,7 +227,7 @@ RELEASES = {r.compiled: r for r in (AUG, OCT, DEC)}
 # (pipeline/source_freshness.py). It moves when the finding does; a test holds it to the published file.
 SOURCE_URL = DEC.url
 # Lists ED published before the finding's, which its page still links. They are not news. Not every
-# one is registered above: the 28 August, 25 September and 16 November lists were never used.
+# one is registered above: the page only counts the 28 August, 25 September and 16 November lists.
 EARLIER_LISTS = frozenset(
     {
         "FVTGEDataReportingFinal.xlsx",

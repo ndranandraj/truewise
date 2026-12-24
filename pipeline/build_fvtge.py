@@ -59,14 +59,14 @@ UPDATED_ON = "24 Dec 2026"
 # Every version of ED's list that has been counted by this page's method: (compiled, published, listed,
 # with a 2024 or 2025 component not submitted). The last one is the finding's and comes from the data.
 # August's is checked against its kept file, and the others against ED's spreadsheets where those are
-# in data/raw (tests/test_fvtge.py). ED also published a list on 16 November, which was not counted.
+# in data/raw (tests/test_fvtge.py).
 EARLIER_VERSIONS = [
     ("2026-08-06", "2026-08-11", 4635, 1932),
     ("2026-08-25", "2026-08-28", 4635, 1796),
     ("2026-09-21", "2026-09-25", 4635, 1551),
     ("2026-10-05", "2026-10-08", 4674, 1396),
+    ("2026-11-09", "2026-11-16", 4702, 1218),
 ]
-UNCOUNTED_VERSION = "16 November"
 ED_PAGE = (
     "https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2026-08-11/"
     "guidance-fvt/ge-data-reporting-stats-early-implementation-and-next-steps-publication"
@@ -605,8 +605,8 @@ def render_page(s, h) -> str:
 
     <section id="changed" aria-labelledby="changed-h">
       <h2 id="changed-h">What changed since August</h2>
-      <p>Colleges with at least one 2024 or 2025 component recorded as not submitted, in each version of
-        ED&rsquo;s list counted here. ED also published a list on {UNCOUNTED_VERSION}, which was not counted.</p>
+      <p>Colleges with at least one 2024 or 2025 component recorded as not submitted, in each of the
+        {len(versions)} versions of its list that ED has published:</p>
       <div class="tscroll" tabindex="0" role="region" aria-label="Versions of ED&rsquo;s list"><table class="t"><thead><tr><th>Compiled</th><th>Published</th><th class="num">Colleges listed</th><th class="num">At least one not submitted</th></tr></thead><tbody>{version_rows}</tbody></table></div>
       <p>The versions are not strictly comparable. ED has listed {h["listed_added"]:,} more colleges since August, and it
         has stopped requiring reports from others: some closed or merged, and some fell out of scope when ED

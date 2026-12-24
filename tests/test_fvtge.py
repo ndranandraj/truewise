@@ -79,6 +79,11 @@ def test_what_changed_since_august_adds_up_and_is_not_all_called_submissions(bui
         assert f"<b>{h[k]:,}</b>" in own, k
     assert "no longer requires" in own and "not because a submission is recorded" in own
     assert "not strictly comparable" in own and "carries no submission dates" in own
+    # Every version ED has published is in the table, and the sentence above it says how many.
+    from pipeline.build_fvtge_source import EARLIER_LISTS
+
+    assert len(bf.EARLIER_VERSIONS) == len(EARLIER_LISTS)
+    assert own.count("<tr><td>") == len(EARLIER_LISTS) + 1 and "in each of the 6 versions" in own
     # ED widened "No Longer Required" beyond closures, so the page must not call them all closed.
     assert (
         "some closed or merged, and some fell out of scope" in own and "inactive OPEID" not in text
@@ -114,6 +119,9 @@ def test_eds_words_and_earlier_counts_come_from_its_spreadsheets():
         "2026-08-25": RAW_DIR / "fvtge-updates" / "FVTGEDataReportingFinalUpdatedAug2826.xlsx",
         "2026-09-21": RAW_DIR / "fvtge-updates" / "FVTGEDataReportingSept252026.xlsx",
         "2026-10-05": RAW_DIR / "fvtge-updates" / "FVTGEDataReportingOct082026.xlsx",
+        "2026-11-09": RAW_DIR
+        / "fvtge-updates"
+        / "FVTTransparencySpreadsheetNovember16thFinal.xlsx",
     }
     for compiled, _, listed, missing in bf.EARLIER_VERSIONS:
         sheet = openpyxl.load_workbook(files[compiled], read_only=True)["Data"]
