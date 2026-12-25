@@ -732,7 +732,10 @@ window.addEventListener("resize", onResize);
     const decided = progs.filter(p =>
       p.flag === "passes_earnings_premium" || p.flag === "fails_earnings_premium");
     if (!decided.length) return "";
-    const paybacks = decided.map(p => p.payback).filter(v => v != null);
+    // From debt and earnings, not from p.payback: that is already rounded to a tenth, and the median
+    // would be rounded a second time.
+    const paybacks = decided.filter(p => p.payback != null)
+      .map(p => Math.max(p.debt / (p.earnings - threshold), 0.1));
     const noPremium = decided.filter(p => p.flag === "fails_earnings_premium").length;
     let fastest = null;
     decided.forEach(p => { if (p.payback != null && (!fastest || p.payback < fastest.payback)) fastest = p; });
