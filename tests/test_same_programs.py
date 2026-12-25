@@ -328,9 +328,10 @@ def test_the_section_comes_first_and_the_links_count_it():
     )
     assert page.count(links) == 2  # the rail and the section bar
     assert '<p class="sectnav__label" id="sn-l">4 sections</p>' in page
-    # Straight after the section links, before Cost.
+    # Straight after the section links (and the bar's own script), before Cost.
     after_nav = page.index("</nav>", page.index('class="sectnav"')) + len("</nav>")
-    assert page[after_nav : page.index('<section id="elsewhere"')].strip() == ""
+    between = page[after_nav : page.index('<section id="elsewhere"')]
+    assert between.strip() == bcp.sectnav_script().strip()
     assert page.index('<section id="elsewhere"') < page.index('<section id="cost"')
     assert page.count('id="elsewhere"') == 1 and page.count('id="elsewhere-h"') == 1
 

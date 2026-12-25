@@ -208,7 +208,9 @@ def check_completion_cohort(inst_path) -> tuple[bool, str]:
 
 
 def main() -> None:
+    from pipeline.build_package_data import SCORECARD_RELEASE
     from pipeline.config import PARQUET_DIR
+    from pipeline.dollar_years import check_release
 
     path = PARQUET_DIR / "value_check.parquet"
     if not path.exists():
@@ -216,6 +218,7 @@ def main() -> None:
     con = duckdb.connect()
     con.execute(f"CREATE VIEW vc AS SELECT * FROM read_parquet('{path}')")
     results = run(con)
+    results.append(("earnings_and_lines_same_dollars", *check_release(SCORECARD_RELEASE)))
     inst_path = PARQUET_DIR / "institutions.parquet"
     if inst_path.exists():
         results.append(("net_price_within_bounds", *check_net_price(inst_path)))

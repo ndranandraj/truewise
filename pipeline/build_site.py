@@ -265,18 +265,22 @@ def build_model(con) -> tuple[dict, dict, dict]:
             if repay:
                 s["repayment"] = repay
             s["city"] = city
-            s["url"] = url
+            s["url"] = clean_school_url(url)
             s["enrollment"] = int(enr) if enr else None
             brackets = [_round(b1), _round(b2), _round(b3), _round(b4), _round(b5)]
             if npa is not None or any(b is not None for b in brackets):
                 s["net_price"] = {"avg": _round(npa), "brackets": brackets}
             # Mobility: access (Pell / first-gen share) + completion. Stored as fractions.
             if pell is not None:
-                s["pell"] = round(pell, 3)
+                # Four places, as ED publishes them. At three, the page's own rounding rounded twice:
+                # Baylor's 16.45% became 16.5% and then read 17%.
+                s["pell"] = round(pell, 4)
             if first_gen is not None:
-                s["first_gen"] = round(first_gen, 3)
+                # Kept whole: ED publishes ten places, and trimming to four rounded twice again
+                # (Gadsden State's 51.495% became 51.50% and read 52%).
+                s["first_gen"] = first_gen
             if compl is not None:
-                s["completion"] = round(compl, 3)
+                s["completion"] = round(compl, 4)
 
     # Rule-based "hidden gem": a school that beats the national median on all three of
     # access (Pell share), completion, and the earnings-premium pass rate. Transparent
