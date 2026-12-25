@@ -23,7 +23,7 @@ FOS_CSV = """UNITID,OPEID6,INSTNM,CONTROL,CIPCODE,CIPDESC,CREDLEV,CREDDESC,IPEDS
 """
 
 INST_CSV = """UNITID,INSTNM,CITY,STABBR,INSTURL,UGDS,EARN_THR_STATE,EARN_THR_NAT,PCTPELL,PAR_ED_PCT_1STGEN,C150_4,NPT4_PUB,NPT41_PUB,NPT42_PUB,NPT43_PUB,NPT44_PUB,NPT45_PUB
-100,Test State University,Testville,TX,tsu.edu,12000,35000,36000,0.4,0.3,0.6,15000,6000,9000,13000,17000,21000
+100,Test State University,Testville,TX,tsu.edu,12000,35000,36000,0.4,0.5149544863,0.6,15000,6000,9000,13000,17000,21000
 """
 
 
@@ -87,7 +87,9 @@ def test_site_generator(built, tmp_path, monkeypatch):
     assert tsu["net_price"]["avg"] == 15000
     assert tsu["net_price"]["brackets"] == [6000, 9000, 13000, 17000, 21000]
     # mobility fields flow through + benchmarks are shipped
-    assert tsu["pell"] == 0.4 and tsu["completion"] == 0.6 and tsu["first_gen"] == 0.3
+    assert tsu["pell"] == 0.4 and tsu["completion"] == 0.6
+    # ED publishes ten places. Cut to four, 51.495% became 51.50% and the page's rounding read 52%.
+    assert tsu["first_gen"] == 0.5149544863 and int(tsu["first_gen"] * 100 + 0.5) == 51
     assert doc["benchmarks"]["pell_median"] == 0.4
     # the only school meets every median (and pass rate 0.5 >= 0.5), so it is a hidden gem
     assert tsu["hidden_gem"] is True
