@@ -100,6 +100,24 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "FVT/GE finding refreshed to ED's 11 December list, with the 2026 cycle counted separately",
+        "body": (
+            "The finding now uses the list ED published on 11 December 2026, compiled on 7 December, "
+            "instead of the one compiled on 6 August. 1,056 of 4,702 colleges had at least one required "
+            "2024 or 2025 component recorded as not submitted, where August's list showed 1,932 of 4,635. "
+            "Of those 1,932, 728 are now recorded as having submitted everything that was outstanding, "
+            "ED no longer requires what was outstanding from 154, and 20 are some of each. 26 colleges "
+            "are newly recorded with a component not submitted. Every other figure on the page now comes "
+            "from the new list too: undergraduate programs fall short of the high-school line 8.2% of the "
+            "time at colleges with nothing outstanding and 18.5% at the others, where 15.1% would be "
+            "expected from their sectors and credentials. A separate section counts the 2026 cycle: "
+            "680 of the 4,423 colleges with a 2026 component to report had at least one not submitted. ED's "
+            "August statuses remain available as a CSV."
+        ),
+        "link": "/findings/fvtge-reporting/",
+    },
+    {
+        "date": "December 2026",
         "title": "New College Scorecard data: the headline moves from 1 in 10 to 1 in 11",
         "body": (
             "The Department of Education published new College Scorecard files on 15 October and "

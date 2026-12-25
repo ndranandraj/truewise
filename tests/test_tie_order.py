@@ -76,7 +76,7 @@ for slug, _, page in bl.build_major_lists(con, {}) + bl.build_state_lists(con, {
     pages[slug] = page
 pages["stats"] = bse.render_page(bse.compute_exposure(duckdb.connect()))
 fv = bf._con()
-bf.write_outputs(bf.compute(fv), bf.institutions(fv))
+bf.write_outputs(bf.compute(fv), bf.history(fv), bf.institutions(fv), [])
 bk.main()
 for name, page in pages.items():
     (out / f"{name}.html").write_text(page)
