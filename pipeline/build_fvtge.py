@@ -45,6 +45,7 @@ from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.config import ROOT
 from pipeline.og_images import card as render_card
 from pipeline.program_unit import programs_sql
+from pipeline.search_copy import fit
 from pipeline.tokens_gen import BAD as OG_BAD
 
 SITE = ROOT / "site"
@@ -460,10 +461,12 @@ def render_page(s, h) -> str:
     r_comp = 100 * a["fail_complete"] / a["n_complete"]
     r_exp = 100 * a["expected_missing"]
     title = "Which colleges had not filed their federal earnings-transparency data?"
-    desc = (
+    # Within a search result (Prototype P): the list's date stays with its count.
+    lead = (
         f"ED's {when} list: {missing:,} of {total:,} colleges had a required 2024 or 2025 FVT/GE file "
-        f"not submitted ({first[3]:,} of {first[2]:,} in August). Search by college."
+        f"not submitted ({first[3]:,} of {first[2]:,} in August)."
     )
+    desc = fit(f"{lead} Search by college.", lead)
     ld = f"""  <script type="application/ld+json">
   {{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
     {{"@type":"ListItem","position":1,"name":"Findings","item":"{BASE}/findings/"}},
