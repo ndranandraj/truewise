@@ -57,6 +57,19 @@ def test_names_reporting_lists_other_than_the_one_the_site_uses():
     ]
 
 
+def test_eds_older_lists_are_not_news():
+    """ED leaves its older lists linked, so once the finding moved to December's, August's would have
+    been reported as newer. A list nobody has seen is still reported."""
+    from pipeline.build_fvtge_source import EARLIER_LISTS, RELEASES, SOURCE_URL
+
+    used = SOURCE_URL.rsplit("/", 1)[-1]
+    assert used not in EARLIER_LISTS
+    assert {r.path.name for r in RELEASES.values()} - {used} <= EARLIER_LISTS
+    page = "".join(f'<a href="/x/{n}">l</a>' for n in [used, *sorted(EARLIER_LISTS)])
+    assert sf.fvtge_newer(page, SOURCE_URL, EARLIER_LISTS) == []
+    assert len(sf.fvtge_newer(page + '<a href="/x/Jan2027.xlsx">', SOURCE_URL, EARLIER_LISTS)) == 1
+
+
 def test_a_reporting_list_ed_has_removed_is_an_error():
     with pytest.raises(ValueError, match="no longer linked"):
         sf.fvtge_newer("<a href='x.xlsx'>", USED)
