@@ -370,7 +370,7 @@ def degree_page(
   ]}}
   </script>
 """
-    page_head = head(title, desc, canonical, ld).replace(
+    page_head = head(title, desc, canonical, ld, current={"/majors/": "true"}).replace(
         "</head>", '  <link rel="stylesheet" href="/article.css" />\n</head>', 1
     )
     idline = esc(f["family"])
