@@ -21,6 +21,7 @@ from pipeline import tokens_gen as tk
 from pipeline.build_careers import build_fields
 from pipeline.build_careers_demand import ep_years
 from pipeline.build_college_pages import BASE, BEACON, FOOTER, esc, head, money, slugify
+from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.cip_names import has_plain_name, plain_name, short_label, tidy_official
 from pipeline.config import PARQUET_DIR, ROOT
 from pipeline.og_images import card as render_card
@@ -51,6 +52,11 @@ CRED_SHORT = {
     "First Professional Degree": "First prof",
     "Non-Credential Program (Preparatory Coursework/Teacher Certification)": "Non-credential",
 }
+
+
+def growth_text(g: float) -> str:
+    """Signed percent. The median can be -0.0, which formats as "-0%", so add 0.0 to normalise it."""
+    return f"{g + 0.0:+g}%"
 
 
 def _cred_short(cred: str) -> str:
@@ -245,6 +251,15 @@ def _schools_module(cip, plain, schools, slugs) -> str:
     return "".join(p)
 
 
+def card_caption(credential: str) -> str:
+    """The share card's caption: the credential the figure belongs to, first.
+
+    Short enough to fit on the card's one line for every credential: a longer wording was cut with an
+    ellipsis on all 296 cards for a few hours on 25 December 2026. The card's top line already says
+    "median graduate earnings"."""
+    return f"{credential} graduates, a few years after finishing."
+
+
 def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
     canonical = f"{BASE}/majors/{slug}/"
     head_row = _headline(creds)
@@ -271,14 +286,17 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
   ]}}
   </script>
 """
-    # A share card carrying this field's real figure, so a posted link is not a generic card.
+    # A share card carrying this field's real figure, so a posted link is not a generic card. The
+    # caption names the credential first, so an ellipsis on a long field name never takes it
+    # (correction, December 2026: the card showed the figure with no credential, and on 49 of the 296
+    # cards it is not a bachelor's figure). Earnings, not "salary": that is what ED measures.
     og_path = SITE / "og" / "majors" / f"{slug}.png"
     render_card(
         og_path,
         "College major · median graduate earnings",
         short_label(cip, name),
         big=lead_earn,
-        sub="Median salary a few years after graduating, across US programs.",
+        sub=card_caption(head_row["credential"]),
     )
     parts = [head(title, desc, canonical, ld, og_image=f"/og/majors/{slug}.png")]
     parts.append('  <main class="wrap pg">\n')
@@ -334,9 +352,14 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
         )
     parts.append("    </tbody></table></div>\n")
     parts.append(
+        # The federal earnings-premium test uses the high-school line for undergraduate programs
+        # only; the 2026 rule holds graduate programs to a bachelor's-holder line (correction,
+        # December 2026: this note called the column the federal test on graduate rows too).
         '    <p class="src">"Clear the bar" is the share of programs whose graduates out-earn a '
-        "typical high-school graduate (the federal earnings-premium test). Typical range is the "
-        "25th to 75th percentile of program medians.</p>\n"
+        "typical high-school graduate, the line the federal earnings-premium test uses for "
+        "undergraduate programs. The rule holds graduate programs to a bachelor&rsquo;s-holder line, "
+        "so on a graduate degree&rsquo;s row this is Truewise&rsquo;s comparison, not the federal "
+        "test. Typical range is the 25th to 75th percentile of program medians.</p>\n"
     )
 
     # BLS demand / outlook (from any credential row that carries it).
@@ -345,7 +368,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
         g = demand.get("growth_pct")
         opn = demand.get("annual_openings")
         # BLS unknowns read "not published", the site rule for BLS figures.
-        gtxt = "not published" if g is None else f"{g:+g}%"
+        gtxt = "not published" if g is None else growth_text(g)
         otxt = "not published" if opn is None else f"{int(round(opn)):,}"
         # The projection years come from the data (see build_careers_demand), not from this file.
         ep_start, ep_end = ep_years(demand["vintage"]["ep"])
@@ -363,7 +386,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
             )
             for o in occ:
                 w = money(o.get("wage"))
-                gr = "not published" if o.get("growth") is None else f"{o['growth']:+g}%"
+                gr = "not published" if o.get("growth") is None else growth_text(o["growth"])
                 op = (
                     "not published"
                     if o.get("openings") is None
@@ -386,7 +409,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
 
     parts.append(
         '    <p class="src">Earnings source: U.S. Department of Education College Scorecard '
-        "(release 2026-06-10), median earnings of graduates measured up to four years after "
+        f"(release {SCORECARD_RELEASE}), median earnings of graduates measured up to four years after "
         "completing. Figures describe past graduates and are never a promise. Method: "
         '<a href="/methodology/">methodology</a>. '
         '<a href="https://github.com/ndranandraj/truewise/issues/new?labels=correction&title=Correction">'

@@ -21,7 +21,11 @@ from __future__ import annotations
 import duckdb
 
 from pipeline.build_college_pages import BASE, BEACON, FOOTER, esc, head, money
+from pipeline.build_fvtge import _date
+from pipeline.build_fvtge_source import DEC
+from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.config import PARQUET_DIR, ROOT
+from pipeline.dollar_years import RELEASES, restate
 from pipeline.og_images import card as render_card
 from pipeline.program_unit import programs_sql
 from pipeline.tokens_gen import BAD as OG_BAD
@@ -33,6 +37,11 @@ BENCHMARKS = [50000, 55000, 58000, 60000, 62000, 64000, 66000, 70000]
 # holders working full-time year-round, $66,600 in 2022. Lower bound: the rule's broader "working"
 # population (part-time included) runs below the full-time figure. See the citation on the page.
 BAND = (58000, 66000)
+# That NCES figure is in constant 2022 dollars, and the earnings are in the release's dollars (2024). The
+# page says so beside its range, with the count at the restated figure; the band itself is unchanged.
+NCES_LINE, NCES_YEAR = 66600, 2022
+EARNINGS_YEAR = RELEASES[SCORECARD_RELEASE]["four_year"]
+NCES_RESTATED = round(restate(NCES_LINE, NCES_YEAR, EARNINGS_YEAR), -2)
 REF = 60000  # illustrative reference benchmark for the breakdowns
 
 
@@ -45,20 +54,20 @@ def compute_exposure(con) -> dict:
         SELECT *, earnings_median_4yr AS earn FROM {programs_sql(vc)}
         WHERE credential_level IN {GRAD_LEVELS} AND regexp_matches(unitid, '^[0-9]+$')"""
     )
-    total = con.sql("SELECT count(*) FROM grad").fetchone()[0]
-    denom = con.sql("SELECT count(*) FROM grad WHERE earn IS NOT NULL").fetchone()[0]
+    total = con.sql("SELECT count(*) FROM grad").fetchall()[0][0]
+    denom = con.sql("SELECT count(*) FROM grad WHERE earn IS NOT NULL").fetchall()[0][0]
 
     curve = []
     for b in BENCHMARKS:
-        n = con.sql(f"SELECT count(*) FROM grad WHERE earn IS NOT NULL AND earn < {b}").fetchone()[
+        n = con.sql(f"SELECT count(*) FROM grad WHERE earn IS NOT NULL AND earn < {b}").fetchall()[
             0
-        ]
+        ][0]
         curve.append({"benchmark": b, "n_below": n, "pct": round(100 * n / denom, 1)})
 
     def _below(b):
         return con.sql(
             f"SELECT count(*) FROM grad WHERE earn IS NOT NULL AND earn < {b}"
-        ).fetchone()[0]
+        ).fetchall()[0][0]
 
     # Band range = [programs below the low benchmark, programs below the high benchmark].
     band = sorted([_below(BAND[0]), _below(BAND[1])])
@@ -80,9 +89,19 @@ def compute_exposure(con) -> dict:
     pct = con.sql(
         "SELECT round(quantile_cont(earn,0.10)), round(median(earn)), round(quantile_cont(earn,0.75)) "
         "FROM grad WHERE earn IS NOT NULL"
-    ).fetchone()
+    ).fetchall()[0]
+
+    # The national high-school line, from the data: June's was typed into the page and outlived June.
+    lines = con.sql(
+        "SELECT DISTINCT earnings_threshold_national FROM grad "
+        "WHERE earnings_threshold_national IS NOT NULL"
+    ).fetchall()
+    if len(lines) != 1:
+        raise SystemExit(f"expected one national high-school line, found {lines}")
 
     return {
+        "hs_line": lines[0][0],
+        "below_restated": _below(NCES_RESTATED),
         "total": total,
         "denom": denom,
         "curve": curve,
@@ -132,7 +151,10 @@ def render_page(s) -> str:
         f"four-year earnings (about 1 in 5 of {s['total']:,}; the rest are privacy-suppressed). "
         f"<b>Treat this as a likely overestimate.</b> The final rule does not hold graduate programs to one "
         f"national line: each is held to the lowest of three bachelor's-holder figures, and many get a $1 "
-        f"threshold that exempts them. The true count is very likely lower, and we cannot yet say by how much.</div>\n"
+        f"threshold that exempts them. The true count is very likely lower, and we cannot yet say by how much. "
+        f"One thing works the other way: the top of the range rests on a figure in {NCES_YEAR} dollars "
+        f"({money(NCES_LINE)}), while the earnings are in {EARNINGS_YEAR} dollars. In {EARNINGS_YEAR} dollars it is "
+        f"about <b>{money(NCES_RESTATED)}</b>, and {s['below_restated']:,} programs fall below that.</div>\n"
     )
     p.append(
         '    <p class="src">This is <b>exposure on the most recent snapshot, not a prediction</b>. '
@@ -162,7 +184,7 @@ def render_page(s) -> str:
     p.append(
         f'    <p class="src">Grad-program four-year earnings run higher than undergraduate: median '
         f"<b>{money(s['median'])}</b> (10th percentile {money(s['p10'])}, 75th {money(s['p75'])}). "
-        "The high-school-graduate benchmark used for undergraduate programs is about $36,082; graduate "
+        f"The national high-school-graduate line is {money(s['hs_line'])}; graduate "
         "programs are held to the higher bachelor's-holder line instead.</p>\n"
     )
 
@@ -220,7 +242,9 @@ def render_page(s) -> str:
         "same-field data is too thin, the threshold is set to <b>$1</b>, which ED estimates exempts about "
         "2,650 graduate programs.</li>\n"
         "      <li><b>What this page applies instead.</b> One figure, a national bachelor's-holder median. "
-        "NCES puts it at <b>$66,600</b> for full-time year-round workers (2022), and the rule's broader "
+        f"NCES puts it at <b>{money(NCES_LINE)}</b> for full-time year-round workers in {NCES_YEAR}, in "
+        f"{NCES_YEAR} dollars (about {money(NCES_RESTATED)} in {EARNINGS_YEAR} dollars, restated with the Consumer "
+        "Price Index), and the rule's broader "
         "working population runs lower, hence the $58,000 to $66,000 band. This page does not apply the "
         "same-field comparison or the $1 exemption, because the field-level Census figures are not in "
         "this dataset. The exemption can only reduce the count, and the field comparison lowers most "
@@ -239,7 +263,7 @@ def render_page(s) -> str:
         "(credential levels 4 to 8) with <code>earnings_median_4yr</code> below the benchmark. Script: "
         "<code>pipeline/build_stats_exposure.py</code>. Full method: "
         '<a href="/methodology/">methodology</a>. Sources: U.S. Department of Education College Scorecard '
-        "(release 2026-06-10); the final STATS / Earnings Accountability rule (Federal Register, "
+        f"(release {SCORECARD_RELEASE}); the final STATS / Earnings Accountability rule (Federal Register, "
         "2026-07-01).</p>\n"
     )
     p.append(
@@ -278,7 +302,7 @@ def render_index() -> str:
     p.append(
         '      <li><a href="/findings/fvtge-reporting/">Which colleges had not filed their federal '
         'earnings-transparency data?</a><div class="meta">The Department of Education\u2019s list of '
-        "colleges that had not submitted required FVT/GE files as of 6 August 2026, searchable, with "
+        f"colleges that had not submitted required FVT/GE files as of {_date(DEC.compiled)}, searchable, with "
         "what the College Scorecard shows about them.</div></li>\n"
     )
     p.append(
