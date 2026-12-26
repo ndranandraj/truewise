@@ -100,6 +100,25 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "Bachelor's majors with the lowest debt relative to earnings gain: rounding twice misplaced four majors",
+        "body": (
+            "This list takes each program's debt as years of earnings gain and shows the middle figure "
+            "for each major. It used program figures already rounded to one decimal, then rounded the "
+            "result again. On the November 2026 data, Construction Engineering and Insurance read 0.3 "
+            "years and should have read 0.4. Information Science/Studies (78 programs) and Business, "
+            "Management, Marketing, and Related Support Services, Other (16) should have been listed at "
+            "0.4 years and were left off. Each figure is now rounded once, and the list has 32 rows "
+            "instead of 30. On the June data the same mistake gave Engineering-Related Fields 0.5 years "
+            "instead of 0.4, which kept it off the list. The older college view in the lookup, now shown "
+            "only when a college's own page cannot be found, had the same mistake in its typical figure, "
+            "and its national median Pell share read 44% instead of 43%. College pages were not affected. "
+            "The entry below about 21 tied fields also gave the list's length on the June data, 46 rows, "
+            "as if it were current; it now says which data it describes."
+        ),
+        "link": "/lists/fastest-debt-payback-majors/",
+    },
+    {
+        "date": "December 2026",
         "title": "FVT/GE finding refreshed to ED's 11 December list, with the 2026 cycle counted separately",
         "body": (
             "The finding now uses the list ED published on 11 December 2026, compiled on 7 December, "
@@ -229,11 +248,12 @@ CORRECTIONS = [
         "date": "December 2026",
         "title": "Bachelor's majors with the lowest debt relative to earnings gain: 21 tied fields were left out",
         "body": (
-            "This list stopped at 25 rows, but 23 fields show the same figure, 0.5 years, for its last "
-            "two places. Two appeared and 21 did not, decided only by how their names sort, including "
-            "Registered Nursing (835 programs), Finance (387), Computer and Information Sciences (351), "
-            "Economics (317) and Civil Engineering (200). Every field tied at the cut-off is now shown, "
-            "so the list has 46 rows. The 25 rows already shown keep their order, and no figure changed."
+            "This list stopped at 25 rows, but on the June data 23 fields showed the same figure, 0.5 "
+            "years, for its last two places. Two appeared and 21 did not, decided only by how their names "
+            "sort, including Registered Nursing (835 programs), Finance (387), Computer and Information "
+            "Sciences (351), Economics (317) and Civil Engineering (200). Every field tied at the cut-off "
+            "is now shown, which on the June data makes 46 rows. How many rows there are depends on the "
+            "data. This change altered no figure."
         ),
         "link": "/lists/fastest-debt-payback-majors/",
     },

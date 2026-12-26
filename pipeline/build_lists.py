@@ -42,6 +42,13 @@ MIN_PROGRAMS = 10  # a major needs this many reported programs to be ranked
 MIN_SCHOOL_PROGRAMS = 10  # a school needs this many decided programs to be ranked
 TOP_N = 25
 
+# A field's typical debt as years of gain, rounded once. The stored debt_payback_years is already
+# rounded to a tenth for display, so its median over an even count can be 0.35, which was then
+# rounded again; and DuckDB 1.5 makes that tie 0.4 where 2.0 makes it 0.3. Taking the median of the
+# whole ratios and rounding with floor() gives one answer in both. As for a single program, a figure
+# that would round to 0.0 shows as 0.1.
+FIELD_PAYBACK = "greatest(floor(10 * median(debt_median / (earnings - earnings_threshold_state)) + 0.5) / 10, 0.1)"
+
 
 def _ranked(metric: str) -> str:
     """End a field list's query: order by its metric, then name, and cut without splitting a tie.
@@ -75,7 +82,7 @@ def _views(con) -> None:
         SELECT unitid, any_value(inst_name) AS nm, any_value(state) AS st,
                count(*) FILTER (WHERE value_flag != 'insufficient_data') AS n_dec,
                count(*) FILTER (WHERE value_flag = 'passes_earnings_premium') AS n_pass,
-               median(earnings) AS med_earn, median(debt_payback_years) AS med_payback
+               median(earnings) AS med_earn
         FROM p GROUP BY unitid"""
     )
 
@@ -247,7 +254,7 @@ def build_major_lists(con, cip_slugs) -> list[tuple[str, str, str]]:
 
     # 3. Fastest debt payback (bachelor's).
     r = rows_for(f"""
-        SELECT rtrim(cip_desc,'. ') AS field, round(median(debt_payback_years),1) AS pb, count(*) AS n
+        SELECT rtrim(cip_desc,'. ') AS field, {FIELD_PAYBACK} AS pb, count(*) AS n
         FROM pu WHERE credential_level='3' AND debt_payback_years IS NOT NULL
         GROUP BY field HAVING count(*) >= {MIN_PROGRAMS} {_ranked("pb ASC")}""")
     out.append(
