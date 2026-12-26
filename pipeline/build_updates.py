@@ -100,6 +100,35 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "State college lists: renamed for what they measure, and ranked on the exact share",
+        "body": (
+            "The 49 state lists were titled 'Best-value colleges in [state] by graduate earnings'. "
+            "They rank colleges by the share of their programs whose graduates earned more than a "
+            "typical high-school graduate. Price is not part of that measure, so each list is now "
+            "titled 'Colleges in [state]: how often graduates out-earn a high-school graduate'. The "
+            "addresses are unchanged. Two things on the lists were wrong. First, the order used "
+            "the share rounded to a whole percentage. In Oklahoma a college with 19 of 20 programs "
+            "above the line was listed ahead of one with 20 of 21, because both showed as 95% and "
+            "its median earnings were higher. Ranked on the exact share, the order of the colleges "
+            "shown changes on 22 of the 49 lists, and on 5 (Florida, Minnesota, Missouri, New Jersey "
+            "and Pennsylvania) a college with a lower share had been shown while one with a higher "
+            "share was left off. Second, colleges with the same share were numbered 1, 2, 3 as if "
+            "the share ranked them. That happened on all 49 lists, and on 6 (California, Illinois, "
+            "Michigan, New York, Ohio and Texas) every college shown was at 100%. Colleges with the "
+            "same share now have the same rank, a sentence above each table says how they are "
+            "ordered, and every college tied at the cut-off is shown, so 14 lists run past 25 rows; "
+            "Pennsylvania shows 78. Each list's share card named one college as number 1. On every "
+            "list that college shared first place, and the card now says how many do. The share is "
+            "printed with its counts, for example 19 of 20 (95%), and the download gives the counts "
+            "as columns. These counts describe the lists built from the November 2026 data. On the "
+            "June data, which the lists used until 24 December, the order changes on 34 lists, and "
+            "on 4 a college was left off while one with a lower share was shown. No program count or "
+            "earnings figure changed."
+        ),
+        "link": "/lists/",
+    },
+    {
+        "date": "December 2026",
         "title": "Graduate programs compared with high-school graduates were described as the federal test",
         "body": (
             "Notes on major pages, Careers, Compare, the 49 state college lists and the older college "
@@ -108,7 +137,7 @@ CORRECTIONS = [
             "only; it holds graduate programs to a bachelor's-holder line. On the November 2026 data, "
             "193 of the 296 major pages have a graduate degree row, 291 of the 750 major and degree "
             "combinations in Careers are graduate degrees, and the share shown in Compare counts "
-            "graduate programs at 1,544 of 4,962 colleges. So do 751 of the 954 rows on the state lists. "
+            "graduate programs at 1,544 of 4,962 colleges. So did 751 of the 954 rows then on the state lists. "
             "The notes now say that for graduate programs this is Truewise's comparison, not the "
             "federal test. No figure changed."
         ),

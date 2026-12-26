@@ -252,8 +252,12 @@ def _schools_module(cip, plain, schools, slugs) -> str:
 
 
 def card_caption(credential: str) -> str:
-    """The share card's caption: the credential the figure belongs to, first."""
-    return f"{credential} graduates, a few years after finishing: the median across US programs."
+    """The share card's caption: the credential the figure belongs to, first.
+
+    Short enough to fit on the card's one line for every credential: a longer wording was cut with an
+    ellipsis on all 296 cards for a few hours on 25 December 2026. The card's top line already says
+    "median graduate earnings"."""
+    return f"{credential} graduates, a few years after finishing."
 
 
 def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:

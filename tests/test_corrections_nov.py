@@ -88,7 +88,6 @@ def _flat(path: Path) -> str:
         "site/compare/index.html",
         "site/value-check/index.html",
         "site/careers/index.html",
-        "pipeline/build_lists.py",
         "pipeline/build_majors_pages.py",
     ],
 )
@@ -98,6 +97,14 @@ def test_every_note_says_what_the_line_is_for_graduate_programs(path):
     assert "for undergraduate programs" in text
     assert "bachelor's-holder line" in text
     assert "Truewise's comparison, not the federal test" in text
+
+
+def test_the_state_lists_say_it_in_the_opening_line_and_the_note():
+    text = re.sub(r'"\s*f?"', "", _flat(ROOT / "pipeline/build_lists.py")).replace("&rsquo;", "'")
+    assert not CLAIM.search(text)
+    assert "programs, undergraduate and graduate together, whose graduates earned more" in text
+    assert "Truewise's comparison and not the federal earnings test" in text
+    assert "compares graduate programs with bachelor's degree holders" in text
 
 
 def test_no_page_calls_the_comparison_the_federal_test():
@@ -115,6 +122,27 @@ def test_the_methodology_cosmetology_figure_carries_the_tipped_jobs_rule():
     item = re.search(r"<li><b>Cosmetology\.</b>(.*?)</li>", html, re.S).group(1)
     assert "96%" in item
     assert "tipped jobs" in re.sub(r"\s+", " ", item)
+
+
+@pytest.mark.parametrize(
+    "name", ["Dentistry", "Registered Nursing, Nursing Administration, Nursing Research"]
+)
+def test_no_major_card_caption_is_cut(tmp_path, name):
+    # Drawn with this machine's font, so CI measures it with the one the deploy uses.
+    for credential in [
+        *sorted(GRAD),
+        "Bachelor's Degree",
+        "Associate's Degree",
+        "Undergraduate Certificate or Diploma",
+    ]:
+        cut = bm.render_card(
+            tmp_path / "c.png",
+            "College major",
+            name,
+            big="$216,728",
+            sub=bm.card_caption(credential),
+        )
+        assert cut is False, credential
 
 
 def test_the_card_caption_puts_the_credential_first():
@@ -163,13 +191,17 @@ def test_the_counts_in_the_corrections_reproduce_from_the_november_release(monke
     ).fetchall()
     listed = [(st, grad) for st, grad in listed if build_lists.known_state(st)]
 
-    graduate, cards = (c["body"] for c in CORRECTIONS[:2])
+    by_title = {c["title"].split(":")[0]: c["body"] for c in CORRECTIONS}
+    graduate = by_title[
+        "Graduate programs compared with high-school graduates were described as the federal test"
+    ]
+    cards = by_title["Major share cards"]
     for figure in (
         f"{with_grad} of the {len(by_cip)} major pages",
         f"{grad_rows} of the {len(fields)} major and degree combinations",
         f"{compare[0]:,} of {compare[1]:,} colleges",
         f"the {len({st for st, _ in listed})} state college lists",
-        f"{sum(grad > 0 for _, grad in listed)} of the {len(listed)} rows on the state lists",
+        f"{sum(grad > 0 for _, grad in listed)} of the {len(listed)} rows then on the state lists",
     ):
         assert figure in graduate, figure
     bachelors, masters = heads["Bachelor's Degree"], heads["Master's Degree"]
