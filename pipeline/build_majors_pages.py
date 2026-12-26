@@ -284,8 +284,8 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
 """
     # A share card carrying this field's real figure, so a posted link is not a generic card. The
     # caption names the credential first, so an ellipsis on a long field name never takes it
-    # (correction, November 2026: the card showed the figure with no credential, and dentistry's
-    # $216,728 is a master's figure). Earnings, not "salary": that is what ED measures.
+    # (correction, December 2026: the card showed the figure with no credential, and on 49 of the 296
+    # cards it is not a bachelor's figure). Earnings, not "salary": that is what ED measures.
     og_path = SITE / "og" / "majors" / f"{slug}.png"
     render_card(
         og_path,
@@ -340,7 +340,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
     parts.append(
         # The federal earnings-premium test uses the high-school line for undergraduate programs
         # only; the 2026 rule holds graduate programs to a bachelor's-holder line (correction,
-        # November 2026: this note called the column the federal test on graduate rows too).
+        # December 2026: this note called the column the federal test on graduate rows too).
         '    <p class="src">"Clear the bar" is the share of programs whose graduates out-earn a '
         "typical high-school graduate, the line the federal earnings-premium test uses for "
         "undergraduate programs. The rule holds graduate programs to a bachelor&rsquo;s-holder line, "

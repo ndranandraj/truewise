@@ -348,8 +348,13 @@ def build_state_lists(con, slugs_by_unitid) -> list[tuple[str, str, str]]:
                     f"out-earn a typical high-school graduate, from federal data.",
                     f"{BASE}/lists/best-value-colleges-{st.lower()}/",
                     f"Colleges in {st_name} whose graduates clear the bar most often",
-                    "Ranked by the share of each school's programs whose graduates out-earn a "
-                    "typical high-school graduate (the federal earnings-premium test).",
+                    # Correction, December 2026: this called the comparison the federal test, and the
+                    # share counts graduate programs, which the federal test holds to another line.
+                    "Ranked by the share of each school's programs, undergraduate and graduate "
+                    "together, whose graduates out-earn a typical high-school graduate. The federal "
+                    "earnings-premium test uses that line for undergraduate programs only and holds "
+                    "graduate programs to a bachelor&rsquo;s-holder line, so for graduate programs "
+                    "this is Truewise&rsquo;s comparison, not the federal test.",
                     [
                         "College",
                         "Programs clearing the bar",

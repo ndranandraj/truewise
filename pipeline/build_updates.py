@@ -100,6 +100,35 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "Graduate programs compared with high-school graduates were described as the federal test",
+        "body": (
+            "Notes on major pages, Careers, Compare, the 49 state college lists and the older college "
+            "view in the lookup described the comparison with a typical high-school graduate as the "
+            "federal earnings-premium test. The federal test uses that line for undergraduate programs "
+            "only; it holds graduate programs to a bachelor's-holder line. On the November 2026 data, "
+            "193 of the 296 major pages have a graduate degree row, 291 of the 750 major and degree "
+            "combinations in Careers are graduate degrees, and the share shown in Compare counts "
+            "graduate programs at 1,544 of 4,962 colleges. So do 751 of the 954 rows on the state lists. "
+            "The notes now say that for graduate programs this is Truewise's comparison, not the "
+            "federal test. No figure changed."
+        ),
+        "link": "/earnings-test/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Major share cards: the figure did not say which degree it was for",
+        "body": (
+            "The image shown when a major page is shared gave one median earnings figure with no "
+            "credential. On the November 2026 data, 247 of the 296 cards show a bachelor's figure; the "
+            "other 49 show a master's (19), undergraduate certificate (16), associate's (8) or first "
+            "professional degree (6) figure, which a reader could take for a bachelor's. The caption "
+            'now names the credential first. It also said "salary"; the figure is median earnings. No '
+            "figure changed."
+        ),
+        "link": "/majors/",
+    },
+    {
+        "date": "December 2026",
         "title": "Bachelor's majors with the lowest debt relative to earnings gain: rounding twice misplaced four majors",
         "body": (
             "This list takes each program's debt as years of earnings gain and shows the middle figure "
@@ -256,37 +285,6 @@ CORRECTIONS = [
             "data. This change altered no figure."
         ),
         "link": "/lists/fastest-debt-payback-majors/",
-    },
-    {
-        "date": "November 2026",
-        "title": (
-            "Major pages and Careers: the high-school comparison was called the federal test for "
-            "graduate degrees too"
-        ),
-        "body": (
-            "A note under each major page's table of degrees, and the same note in Careers, said "
-            'that "Clear the bar", the share of programs whose graduates out-earn a typical '
-            "high-school graduate, was the federal earnings-premium test. The federal test uses "
-            "that line for undergraduate programs only; the 2026 rule holds graduate programs to a "
-            "bachelor's-holder line. On 180 of the 291 major pages the table has a graduate degree "
-            "row, and 260 of the 720 major and degree combinations in Careers are graduate degrees. "
-            "The note now says that on a graduate row this is Truewise's comparison, not the "
-            "federal test. No figure changed."
-        ),
-        "link": "/methodology/",
-    },
-    {
-        "date": "November 2026",
-        "title": "Major share cards: the figure did not say which degree it was for",
-        "body": (
-            "The image shown when a major page is shared gave one median earnings figure with no "
-            "credential. On 241 of the 291 cards it is a bachelor's figure; on the other 50 it is "
-            "a master's (22), undergraduate certificate (14), associate's (8) or first professional "
-            "degree (6) figure, which a reader could take for a bachelor's. The caption now names "
-            'the credential first. It also said "salary"; the figure is median earnings. No figure '
-            "changed."
-        ),
-        "link": "/majors/",
     },
     {
         "date": "November 2026",
