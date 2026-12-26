@@ -100,6 +100,83 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "State college lists: renamed for what they measure, and ranked on the exact share",
+        "body": (
+            "The 49 state lists were titled 'Best-value colleges in [state] by graduate earnings'. "
+            "They rank colleges by the share of their programs whose graduates earned more than a "
+            "typical high-school graduate. Price is not part of that measure, so each list is now "
+            "titled 'Colleges in [state]: how often graduates out-earn a high-school graduate'. The "
+            "addresses are unchanged. Two things on the lists were wrong. First, the order used "
+            "the share rounded to a whole percentage. In Oklahoma a college with 19 of 20 programs "
+            "above the line was listed ahead of one with 20 of 21, because both showed as 95% and "
+            "its median earnings were higher. Ranked on the exact share, the order of the colleges "
+            "shown changes on 22 of the 49 lists, and on 5 (Florida, Minnesota, Missouri, New Jersey "
+            "and Pennsylvania) a college with a lower share had been shown while one with a higher "
+            "share was left off. Second, colleges with the same share were numbered 1, 2, 3 as if "
+            "the share ranked them. That happened on all 49 lists, and on 6 (California, Illinois, "
+            "Michigan, New York, Ohio and Texas) every college shown was at 100%. Colleges with the "
+            "same share now have the same rank, a sentence above each table says how they are "
+            "ordered, and every college tied at the cut-off is shown, so 14 lists run past 25 rows; "
+            "Pennsylvania shows 78. Each list's share card named one college as number 1. On every "
+            "list that college shared first place, and the card now says how many do. The share is "
+            "printed with its counts, for example 19 of 20 (95%), and the download gives the counts "
+            "as columns. These counts describe the lists built from the November 2026 data. On the "
+            "June data, which the lists used until 24 December, the order changes on 34 lists, and "
+            "on 4 a college was left off while one with a lower share was shown. No program count or "
+            "earnings figure changed."
+        ),
+        "link": "/lists/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Graduate programs compared with high-school graduates were described as the federal test",
+        "body": (
+            "Notes on major pages, Careers, Compare, the 49 state college lists and the older college "
+            "view in the lookup described the comparison with a typical high-school graduate as the "
+            "federal earnings-premium test. The federal test uses that line for undergraduate programs "
+            "only; it holds graduate programs to a bachelor's-holder line. On the November 2026 data, "
+            "193 of the 296 major pages have a graduate degree row, 291 of the 750 major and degree "
+            "combinations in Careers are graduate degrees, and the share shown in Compare counts "
+            "graduate programs at 1,544 of 4,962 colleges. So did 751 of the 954 rows then on the state lists. "
+            "The notes now say that for graduate programs this is Truewise's comparison, not the "
+            "federal test. No figure changed."
+        ),
+        "link": "/earnings-test/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Major share cards: the figure did not say which degree it was for",
+        "body": (
+            "The image shown when a major page is shared gave one median earnings figure with no "
+            "credential. On the November 2026 data, 247 of the 296 cards show a bachelor's figure; the "
+            "other 49 show a master's (19), undergraduate certificate (16), associate's (8) or first "
+            "professional degree (6) figure, which a reader could take for a bachelor's. The caption "
+            'now names the credential first. It also said "salary"; the figure is median earnings. No '
+            "figure changed."
+        ),
+        "link": "/majors/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Bachelor's majors with the lowest debt relative to earnings gain: rounding twice misplaced four majors",
+        "body": (
+            "This list takes each program's debt as years of earnings gain and shows the middle figure "
+            "for each major. It used program figures already rounded to one decimal, then rounded the "
+            "result again. On the November 2026 data, Construction Engineering and Insurance read 0.3 "
+            "years and should have read 0.4. Information Science/Studies (78 programs) and Business, "
+            "Management, Marketing, and Related Support Services, Other (16) should have been listed at "
+            "0.4 years and were left off. Each figure is now rounded once, and the list has 32 rows "
+            "instead of 30. On the June data the same mistake gave Engineering-Related Fields 0.5 years "
+            "instead of 0.4, which kept it off the list. The older college view in the lookup, now shown "
+            "only when a college's own page cannot be found, had the same mistake in its typical figure, "
+            "and its national median Pell share read 44% instead of 43%. College pages were not affected. "
+            "The entry below about 21 tied fields also gave the list's length on the June data, 46 rows, "
+            "as if it were current; it now says which data it describes."
+        ),
+        "link": "/lists/fastest-debt-payback-majors/",
+    },
+    {
+        "date": "December 2026",
         "title": "FVT/GE finding refreshed to ED's 11 December list, with the 2026 cycle counted separately",
         "body": (
             "The finding now uses the list ED published on 11 December 2026, compiled on 7 December, "
@@ -229,11 +306,12 @@ CORRECTIONS = [
         "date": "December 2026",
         "title": "Bachelor's majors with the lowest debt relative to earnings gain: 21 tied fields were left out",
         "body": (
-            "This list stopped at 25 rows, but 23 fields show the same figure, 0.5 years, for its last "
-            "two places. Two appeared and 21 did not, decided only by how their names sort, including "
-            "Registered Nursing (835 programs), Finance (387), Computer and Information Sciences (351), "
-            "Economics (317) and Civil Engineering (200). Every field tied at the cut-off is now shown, "
-            "so the list has 46 rows. The 25 rows already shown keep their order, and no figure changed."
+            "This list stopped at 25 rows, but on the June data 23 fields showed the same figure, 0.5 "
+            "years, for its last two places. Two appeared and 21 did not, decided only by how their names "
+            "sort, including Registered Nursing (835 programs), Finance (387), Computer and Information "
+            "Sciences (351), Economics (317) and Civil Engineering (200). Every field tied at the cut-off "
+            "is now shown, which on the June data makes 46 rows. How many rows there are depends on the "
+            "data. This change altered no figure."
         ),
         "link": "/lists/fastest-debt-payback-majors/",
     },

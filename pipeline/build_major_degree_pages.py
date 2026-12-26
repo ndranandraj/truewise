@@ -4,7 +4,7 @@
 "Bachelor's in nursing" used to exist only as a row on /majors/<slug>/ and as a view the Careers
 script draws at /careers/?field=5138&cred=3, which declares /careers/ as its canonical address and
 so cannot be found on its own. This is the page for that unit, one per row of
-build_careers.build_fields (720 in the June 2026 release).
+build_careers.build_fields (750 in the November 2026 release).
 
 Each page states, for one field at one degree level:
   * the median of the programs' medians, with how many programs it rests on, how many could not be
@@ -22,7 +22,7 @@ if this module's median or count disagrees with build_fields: two pages of one s
 two medians for one thing.
 
 No share card per page. The major's card carries the bachelor's figure, which would be wrong on a
-master's page, and 720 more images would use a quarter of what is left of the 20,000 files a
+master's page, and one image per page would use hundreds more of the 20,000 files a
 deployment may hold. These pages use the site's default card.
 
 Usage (from repo root, after the pipeline has produced value_check.parquet):
@@ -397,7 +397,7 @@ def degree_page(
     <div class="kf" role="group" aria-labelledby="kf-label">
       <p class="kf__label" id="kf-label">Median graduate earnings</p>
       <div class="kf__figure"><span class="kf__num">{money(f["med"])}</span><span class="kf__of">a year, the middle of {_n(m["decided"], adj + " program")}</span></div>
-      <p class="kf__text">Each program reports the median earnings of its own graduates. Half of the
+      <p class="kf__text">ED publishes the median earnings of each program&rsquo;s own graduates. Half of the
         {m["decided"]:,} programs are above this figure and half below.</p>
       <p class="kf__qual"><b>{m["decided"]:,} of the {m["listed"]:,} {adj} programs ED lists in this
         field could be assessed.</b> {rest_text(m)} {horizon_text(m)}</p>

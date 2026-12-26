@@ -4,7 +4,7 @@ One place for the address part and the three ways a page says a level, so the pa
 (build_major_degree_pages) and the pages that link to it (build_majors_pages) cannot disagree
 about where a page lives. Keyed by College Scorecard CREDLEV.
 
-The address part is a URL contract once published: 720 pages and every link to them. Change a
+The address part is a URL contract once published: about 750 pages and every link to them. Change a
 label freely; change a slug only with a redirect.
 """
 

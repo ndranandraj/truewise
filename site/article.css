@@ -198,6 +198,12 @@ details.more li { line-height: 1.6; margin: 0 0 8px; max-width: 66ch; }
 .md-oneyr { display: block; font-size: var(--t-label); color: var(--ink-soft); }
 .md table.t tbody tr.md-cur > *, .md table.t tbody tr.md-cur:hover > * { background: var(--brand-50); }
 .md table.t tbody tr.md-cur > :first-child { box-shadow: inset 3px 0 0 var(--brand); }
+/* As a card (phones) the row is one block, so the tint, the bar and the space around the text belong to
+   the row: on the cells, the bar ran over the first letter and stopped after one line. */
+@media (max-width: 520px) {
+  .md table.t.stack tbody tr.md-cur { background: var(--brand-50); box-shadow: inset 3px 0 0 var(--brand); padding-left: 12px; padding-right: 12px; }
+  .md table.t.stack tbody tr.md-cur > *, .md table.t.stack tbody tr.md-cur:hover > * { background: none; box-shadow: none; }
+}
 .md-tag { display: inline-block; margin-left: var(--s2); font-size: var(--t-label); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--brand-deep); }
 .md table.t td a { text-decoration: underline; text-underline-offset: 0.16em; }
 .md-next { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: var(--sp-group) 0 0; }
