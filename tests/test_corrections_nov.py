@@ -1,0 +1,217 @@
+"""Corrections found during Phase 1 (November 2026, published December 2026).
+
+What these guard:
+  * the high-school comparison called the federal test where graduate programs are counted (major pages,
+    Careers, Compare, the state lists, the fallback college view);
+  * a major share card giving a figure with no credential;
+  * the methodology's cosmetology figure without the rule's treatment of tipped jobs;
+  * the counts the corrections log quotes, recomputed from the data they describe.
+"""
+
+from __future__ import annotations
+
+import collections
+import hashlib
+import re
+from pathlib import Path
+
+import duckdb
+import pytest
+
+import pipeline.build_majors_pages as bm
+from pipeline.build_updates import CORRECTIONS
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+GRAD = {
+    "Master's Degree",
+    "Doctoral Degree",
+    "Graduate/Professional Certificate",
+    "First Professional Degree",
+    "Post-baccalaureate Certificate",
+}
+
+
+def _cred(credential, short, med):
+    return {
+        "credential": credential,
+        "cred_short": short,
+        "med": med,
+        "programs": 10,
+        "schools": 10,
+        "p25": None,
+        "p75": None,
+        "pass_pct": 50,
+        "cip": "5104",
+        "cip2": "51",
+        "cred": "5",
+        "demand": None,
+        "family": "Health Professions",
+        "name": "Dentistry.",
+    }
+
+
+def test_the_major_page_says_the_line_is_the_federal_one_for_undergraduates_only(
+    tmp_path, monkeypatch
+):
+    cards = []
+    monkeypatch.setattr(bm, "SITE", tmp_path / "site")
+    monkeypatch.setattr(bm, "render_card", lambda *a, **k: cards.append((a, k)))
+    creds = [_cred("Master's Degree", "Master's", 216728.0)]
+    page = bm.major_page("5104", "Dentistry.", "Health Professions", creds, "dentistry")
+    assert "(the federal earnings-premium test)" not in page
+    assert "the line the federal earnings-premium test uses for undergraduate programs" in page
+    assert "Truewise&rsquo;s comparison, not the federal test" in page
+    # The share card names the credential first, so an ellipsis cannot take it.
+    (_, kwargs) = cards[0]
+    assert kwargs["sub"].startswith("Master's Degree graduates")
+    assert "salary" not in kwargs["sub"]
+
+
+def test_careers_says_the_same():
+    html = (SITE / "careers" / "index.html").read_text()
+    assert "(the federal earnings-premium test)" not in html
+    assert "the line the federal earnings-premium test uses for undergraduate programs" in html
+    assert "Truewise's\n        comparison, not the federal test" in html
+
+
+CLAIM = re.compile(r"\(\s*the\s+federal\s+\W*earnings-premium\W*\s+test\s*\)")
+
+
+def _flat(path: Path) -> str:
+    return re.sub(r"\s+", " ", path.read_text())
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "site/compare/index.html",
+        "site/value-check/index.html",
+        "site/careers/index.html",
+        "pipeline/build_majors_pages.py",
+    ],
+)
+def test_every_note_says_what_the_line_is_for_graduate_programs(path):
+    text = re.sub(r'"\s*"', "", _flat(ROOT / path)).replace("&rsquo;", "'")
+    assert not CLAIM.search(text)
+    assert "for undergraduate programs" in text
+    assert "bachelor's-holder line" in text
+    assert "Truewise's comparison, not the federal test" in text
+
+
+def test_the_state_lists_say_it_in_the_opening_line_and_the_note():
+    text = re.sub(r'"\s*f?"', "", _flat(ROOT / "pipeline/build_lists.py")).replace("&rsquo;", "'")
+    assert not CLAIM.search(text)
+    assert "programs, undergraduate and graduate together, whose graduates earned more" in text
+    assert "Truewise's comparison and not the federal earnings test" in text
+    assert "compares graduate programs with bachelor's degree holders" in text
+
+
+def test_no_page_calls_the_comparison_the_federal_test():
+    # Committed pages always; the major pages and lists too once a build has written them. The
+    # homepage's dataset description says "modeled on the federal earnings-premium test", which is so.
+    pages = [q for q in SITE.rglob("index.html") if q.relative_to(SITE).parts[0] != "college"]
+    assert len(pages) >= 10
+    assert CLAIM.search("graduate (the federal\n   “earnings-premium” test).")
+    bad = [str(q.relative_to(SITE)) for q in pages if CLAIM.search(q.read_text())]
+    assert not bad, bad[:5]
+
+
+def test_the_methodology_cosmetology_figure_carries_the_tipped_jobs_rule():
+    html = (SITE / "methodology" / "index.html").read_text()
+    item = re.search(r"<li><b>Cosmetology\.</b>(.*?)</li>", html, re.S).group(1)
+    assert "96%" in item
+    assert "tipped jobs" in re.sub(r"\s+", " ", item)
+
+
+@pytest.mark.parametrize(
+    "name", ["Dentistry", "Registered Nursing, Nursing Administration, Nursing Research"]
+)
+def test_no_major_card_caption_is_cut(tmp_path, name):
+    # Drawn with this machine's font, so CI measures it with the one the deploy uses.
+    for credential in [
+        *sorted(GRAD),
+        "Bachelor's Degree",
+        "Associate's Degree",
+        "Undergraduate Certificate or Diploma",
+    ]:
+        cut = bm.render_card(
+            tmp_path / "c.png",
+            "College major",
+            name,
+            big="$216,728",
+            sub=bm.card_caption(credential),
+        )
+        assert cut is False, credential
+
+
+def test_the_card_caption_puts_the_credential_first():
+    for credential in ("Bachelor's Degree", "Undergraduate Certificate or Diploma"):
+        assert bm.card_caption(credential).startswith(f"{credential} graduates, ")
+
+
+NOVEMBER_VC = "8fb9eecc624a86d29541199b382dc39fc88fd9dbd14c7571483509adc147e43b"
+VC = ROOT / "published" / "value_check.parquet"
+
+
+@pytest.mark.skipif(
+    not VC.exists() or hashlib.sha256(VC.read_bytes()).hexdigest() != NOVEMBER_VC,
+    reason="the counts are the November 2026 release's",
+)
+def test_the_counts_in_the_corrections_reproduce_from_the_november_release(monkeypatch):
+    from pipeline import build_careers, build_lists
+
+    monkeypatch.setattr(build_careers, "PARQUET_DIR", ROOT / "published", raising=False)
+    fields = build_careers.build_fields(duckdb.connect())
+    by_cip = collections.defaultdict(list)
+    for f in fields:
+        by_cip[f["cip"]].append(f)
+    grad_rows = sum(1 for f in fields if f["credential"] in GRAD)
+    with_grad = sum(1 for c in by_cip.values() if any(f["credential"] in GRAD for f in c))
+    heads = collections.Counter(bm._headline(c)["credential"] for c in by_cip.values())
+    assert sum(heads.values()) == len(by_cip)
+
+    con = duckdb.connect()
+    con.execute(
+        f"""CREATE VIEW school AS SELECT unitid, any_value(state) AS st, any_value(inst_name) AS nm,
+            count(*) FILTER (WHERE value_flag != 'insufficient_data') AS n,
+            count(*) FILTER (WHERE value_flag = 'passes_earnings_premium') AS ok,
+            count(*) FILTER (WHERE value_flag != 'insufficient_data'
+                             AND credential_level IN ('4', '5', '6', '7', '8')) AS grad,
+            median(earnings) AS med FROM '{VC}' GROUP BY unitid"""
+    )
+    compare = con.execute(
+        "SELECT count(*) FILTER (WHERE grad > 0), count(*) FROM school WHERE n > 0"
+    ).fetchone()
+    listed = con.execute(
+        f"""WITH e AS (SELECT * FROM school WHERE n >= {build_lists.MIN_SCHOOL_PROGRAMS} AND st IS NOT NULL
+                       QUALIFY count(*) OVER (PARTITION BY st) >= 5)
+            SELECT st, grad FROM e QUALIFY row_number() OVER (PARTITION BY st ORDER BY
+                round(100.0 * ok / n) DESC, round(med) DESC, lower(nm), unitid) <= {build_lists.TOP_N}"""
+    ).fetchall()
+    listed = [(st, grad) for st, grad in listed if build_lists.known_state(st)]
+
+    by_title = {c["title"].split(":")[0]: c["body"] for c in CORRECTIONS}
+    graduate = by_title[
+        "Graduate programs compared with high-school graduates were described as the federal test"
+    ]
+    cards = by_title["Major share cards"]
+    for figure in (
+        f"{with_grad} of the {len(by_cip)} major pages",
+        f"{grad_rows} of the {len(fields)} major and degree combinations",
+        f"{compare[0]:,} of {compare[1]:,} colleges",
+        f"the {len({st for st, _ in listed})} state college lists",
+        f"{sum(grad > 0 for _, grad in listed)} of the {len(listed)} rows then on the state lists",
+    ):
+        assert figure in graduate, figure
+    bachelors, masters = heads["Bachelor's Degree"], heads["Master's Degree"]
+    associates = heads["Associate's Degree"]
+    for figure in (
+        f"{bachelors} of the {len(by_cip)} cards show a bachelor's",
+        f"the other {len(by_cip) - bachelors} show",
+        f"master's ({masters})",
+        f"undergraduate certificate ({heads['Undergraduate Certificate or Diploma']})",
+        f"associate's ({associates})",
+        f"first professional degree ({heads['First Professional Degree']})",
+    ):
+        assert figure in cards, figure

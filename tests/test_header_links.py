@@ -93,3 +93,32 @@ def test_careers_marks_majors_as_its_section():
     html = (SITE / "careers" / "index.html").read_text()
     assert ("/majors/", "Majors", "true") in _nav(html)
     assert html.split("</header>")[0].count('aria-current="true"') == 2
+
+
+def test_every_page_builder_inside_a_section_marks_it():
+    """A major, a major at one degree, and each finding say which header link they sit under, as the
+    K-12 subpages do. Read from the source, so it holds in CI, where those pages are not built."""
+    inside = {
+        "build_majors_pages.py": '"/majors/": "true"',
+        "build_major_degree_pages.py": '"/majors/": "true"',
+        "build_stats_exposure.py": '"/findings/": "true"',
+        "build_fvtge.py": '"/findings/": "true"',
+    }
+    for name, mark in inside.items():
+        assert mark in (ROOT / "pipeline" / name).read_text(), name
+
+
+def test_built_pages_inside_a_section_mark_only_that_section():
+    pages = {
+        "/majors/": [*SITE.glob("majors/*/index.html"), *SITE.glob("majors/*/*/index.html")],
+        "/findings/": list(SITE.glob("findings/*/index.html")),
+    }
+    if not pages["/majors/"]:
+        pytest.skip("the site is not built here")
+    for section, files in pages.items():
+        assert files, section
+        for f in files:
+            html = f.read_text()
+            marked = [(href, cur) for href, _, cur in _nav(html) if cur]
+            assert marked == [(section, "true")], f"{f.relative_to(SITE)}: {marked}"
+            assert html.split("</header>")[0].count("aria-current") == 2, f.relative_to(SITE)
