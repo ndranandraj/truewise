@@ -36,6 +36,7 @@ from pipeline.build_college_pages import (
     slugify,
     state_label,
 )
+from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.build_site import build_model
 from pipeline.config import PARQUET_DIR, ROOT
 from pipeline.og_images import card as render_card
@@ -45,6 +46,13 @@ SITE = ROOT / "site"
 MIN_PROGRAMS = 10  # a major needs this many reported programs to be ranked
 MIN_SCHOOL_PROGRAMS = 10  # a school needs this many decided programs to be ranked
 TOP_N = 25
+
+# A field's typical debt as years of gain, rounded once. The stored debt_payback_years is already
+# rounded to a tenth for display, so its median over an even count can be 0.35, which was then
+# rounded again; and DuckDB 1.5 makes that tie 0.4 where 2.0 makes it 0.3. Taking the median of the
+# whole ratios and rounding with floor() gives one answer in both. As for a single program, a figure
+# that would round to 0.0 shows as 0.1.
+FIELD_PAYBACK = "greatest(floor(10 * median(debt_median / (earnings - earnings_threshold_state)) + 0.5) / 10, 0.1)"
 
 
 def _ranked(metric: str) -> str:
@@ -79,7 +87,7 @@ def _views(con) -> None:
         SELECT unitid, any_value(inst_name) AS nm, any_value(state) AS st,
                count(*) FILTER (WHERE value_flag != 'insufficient_data') AS n_dec,
                count(*) FILTER (WHERE value_flag = 'passes_earnings_premium') AS n_pass,
-               median(earnings) AS med_earn, median(debt_payback_years) AS med_payback
+               median(earnings) AS med_earn
         FROM p GROUP BY unitid"""
     )
 
@@ -119,7 +127,7 @@ CSV_DIR = "/data/lists"
 
 
 def csv_filename(slug: str) -> str:
-    return f"truewise-{slug}-scorecard-2026-06-10.csv"
+    return f"truewise-{slug}-scorecard-{SCORECARD_RELEASE}.csv"
 
 
 def _download_block(slug) -> str:
@@ -232,7 +240,7 @@ def _page(
         p.append(f'    <p class="src">{para}</p>\n')
     p.append(
         '    <p class="src">Source: U.S. Department of Education College Scorecard (release '
-        "2026-06-10). Earnings are median earnings of graduates measured up to four years after "
+        f"{SCORECARD_RELEASE}). Earnings are median earnings of graduates measured up to four years after "
         "completing, and describe past graduates rather than a promise. Method: "
         '<a href="/methodology/">methodology</a>. '
         '<a href="https://github.com/ndranandraj/truewise/issues/new?labels=correction&title=Correction">'
@@ -314,9 +322,9 @@ def build_major_lists(con, cip_slugs) -> list[tuple[str, str, str]]:
 
     # 3. Fastest debt payback (bachelor's).
     r = rows_for(f"""
-        SELECT rtrim(cip_desc,'. ') AS field, round(median(debt_payback_years),1) AS pb, count(*) AS n
+        SELECT rtrim(cip_desc,'. ') AS field, {FIELD_PAYBACK} AS pb, count(*) AS n
         FROM pu WHERE credential_level='3' AND debt_payback_years IS NOT NULL
-        GROUP BY field HAVING count(*) >= {MIN_PROGRAMS} ORDER BY pb ASC, field LIMIT {TOP_N}""")
+        GROUP BY field HAVING count(*) >= {MIN_PROGRAMS} {_ranked("pb ASC")}""")
     out.append(
         (
             "fastest-debt-payback-majors",
@@ -334,7 +342,9 @@ def build_major_lists(con, cip_slugs) -> list[tuple[str, str, str]]:
                 "Debt as years of gain is median federal debt divided by the yearly earnings gain "
                 "over a typical high-school graduate. It is a plain ratio, not how long repayment "
                 "takes: it ignores interest, taxes, living costs and time to degree, and it is not "
-                "the federal debt-to-earnings rate. Each program is counted once.",
+                "the federal debt-to-earnings rate. Each program is counted once. Fields with the "
+                "same figure are listed alphabetically. A tie at the cut-off is kept, so this list "
+                f"can run past {TOP_N} rows.",
                 "fastest-debt-payback-majors",
             ),
         )
@@ -387,7 +397,7 @@ class Ranked(NamedTuple):
 def state_ranking(con, st: str) -> list[Ranked]:
     """A state's colleges ranked by the share of their programs above the high-school line.
 
-    The rank is on the exact share. Until November 2026 the order was on the percentage rounded to
+    The rank is on the exact share. Until December 2026 the order was on the percentage rounded to
     a whole number, so 13 of 14 and 14 of 15 (both "93%") counted as a tie and the higher earner
     went first, ahead of the college with the higher share. Colleges with the same share get
     the same rank, and the cut keeps every college tied at it, so a list can run past TOP_N rather
@@ -510,7 +520,10 @@ def build_state_lists(con, slugs_by_unitid) -> list[tuple[str, str, str]]:
             cells.append(
                 (
                     link,
-                    f"{r.above:,} of {r.compared:,} <span class='ln-pct'>({share})</span>",
+                    # One element, so a phone card, which spreads a cell's parts across the row,
+                    # keeps the count and its percentage together.
+                    f"<span>{r.above:,} of {r.compared:,} "
+                    f"<span class='ln-pct'>({share})</span></span>",
                     money(r.median),
                 )
             )
@@ -532,8 +545,11 @@ def build_state_lists(con, slugs_by_unitid) -> list[tuple[str, str, str]]:
                     state_description(st_name),
                     f"{BASE}/lists/best-value-colleges-{st.lower()}/",
                     h1,
-                    "Ranked by one measure: the share of each college&rsquo;s programs whose "
-                    f"graduates earned more than a typical {esc(st_name)} high-school graduate. "
+                    # "Undergraduate and graduate together" stays in the opening line: the federal test
+                    # holds graduate programs to another line (correction, December 2026).
+                    "Ranked by one measure: the share of each college&rsquo;s programs, undergraduate "
+                    "and graduate together, whose graduates earned more than a typical "
+                    f"{esc(st_name)} high-school graduate. "
                     f"{eligible:,} colleges in {esc(st_name)} have at least "
                     f"{MIN_SCHOOL_PROGRAMS} programs that can be compared.{past}",
                     ["College", "Programs above the line", "Median earnings"],

@@ -80,6 +80,16 @@ def test_the_page_follows_the_writing_rules():
     assert len(et.DESC) <= 155, "a longer description is cut in a search result"
 
 
+def test_the_extended_deadline_is_given_beside_the_original_and_matches_the_finding():
+    # The page once gave 1 October 2026 alone, while the FVT/GE finding said ED had extended it.
+    row = _text(et.render_page(SUMMARY)).split("1 October 2026", 1)[1].split("First results")[0]
+    assert "original reporting deadline" in row
+    extended = re.search(r"ED has extended it to (\d+ \w+ \d{4})\.", row)
+    assert extended, "the original deadline is shown without ED's extension"
+    finding = (et.ROOT / "pipeline" / "build_fvtge.py").read_text()
+    assert f"was 1 October 2026; ED has extended it to {extended.group(1)}." in finding
+
+
 def test_no_publication_date_is_shown_before_there_is_one(monkeypatch):
     monkeypatch.setattr(et, "PUBLISHED_ON", "")
     assert (

@@ -105,8 +105,10 @@ def test_the_rank_is_on_the_exact_share_not_the_rounded_percentage(tmp_path, mon
     by_name = {name: (rank, cell) for rank, name, cell in table}
     assert by_name["Higher Share"][0] == 1 and by_name["Higher Earner"][0] == 2
     # The page shows the difference the whole percentage hid.
-    assert by_name["Higher Share"][1] == "14 of 15 <span class='ln-pct'>(93.3%)</span>"
-    assert by_name["Higher Earner"][1] == "13 of 14 <span class='ln-pct'>(92.9%)</span>"
+    assert by_name["Higher Share"][1] == "<span>14 of 15 <span class='ln-pct'>(93.3%)</span></span>"
+    assert (
+        by_name["Higher Earner"][1] == "<span>13 of 14 <span class='ln-pct'>(92.9%)</span></span>"
+    )
     assert [r[1] for r in rows[1:3]] == ["Higher Share", "Higher Earner"]
 
 
@@ -273,7 +275,7 @@ def test_the_download_gives_the_counts_as_columns_and_agrees_with_the_table(tmp_
     assert len(rows) - 1 == len(table)
     for (rank, name, cell), row in zip(table, rows[1:], strict=True):
         assert [str(rank), name] == row[:2]
-        assert cell == f"{row[2]} of {row[3]} <span class='ln-pct'>({row[4]})</span>"
+        assert cell == f"<span>{row[2]} of {row[3]} <span class='ln-pct'>({row[4]})</span></span>"
 
 
 def test_a_share_is_never_rounded_up_to_all_or_down_to_none():
@@ -295,6 +297,14 @@ def test_every_state_has_a_search_description_that_fits():
         assert "Ties are shown as ties." in text
 
 
+def test_a_count_and_its_percentage_are_one_element_on_a_phone_card():
+    # A phone card spreads a cell's parts across the row; as two parts, "14 of 14" and "(100%)" were
+    # pushed to opposite sides.
+    source = (ROOT / "pipeline" / "build_lists.py").read_text()
+    assert 'f"<span>{r.above:,} of {r.compared:,} "' in source
+    assert "({share})</span></span>" in source
+
+
 def test_the_tie_line_and_the_quiet_percentage_are_styled():
     # The classes the page uses exist in the stylesheet every generated page loads.
     assert ".ln-tie {" in bc.PG_CSS and "border-left: 3px solid var(--caution)" in bc.PG_CSS
@@ -310,16 +320,16 @@ def test_value_check_names_the_list_for_what_it_is():
 
 
 # published/value_check.parquet as built from the 10 June 2026 College Scorecard release.
-JUNE_RELEASE_SHA256 = "bb6e95ca619b625b773afbb9cf7a24284012fbeb8706652349071479fb0bf018"
+NOVEMBER_RELEASE_SHA256 = "8fb9eecc624a86d29541199b382dc39fc88fd9dbd14c7571483509adc147e43b"
 
 
-def test_the_correction_quotes_what_the_june_lists_showed(monkeypatch):
+def test_the_correction_quotes_what_the_published_lists_showed(monkeypatch):
     """The /updates/ entry counts what was wrong on the lists as published. Those counts are
     recomputed here from the committed data, with the old order written out as it was."""
     src = ROOT / "published" / "value_check.parquet"
-    if hashlib.sha256(src.read_bytes()).hexdigest() != JUNE_RELEASE_SHA256:
+    if hashlib.sha256(src.read_bytes()).hexdigest() != NOVEMBER_RELEASE_SHA256:
         pytest.skip(
-            "the correction describes the lists built from the 10 June 2026 release; published/ "
+            "the correction describes the lists built from the November 2026 release; published/ "
             "now holds a later release, so its counts cannot be recomputed from it"
         )
     monkeypatch.setattr(bl, "PARQUET_DIR", src.parent)
@@ -367,19 +377,18 @@ def test_the_correction_quotes_what_the_june_lists_showed(monkeypatch):
 
     body = next(c["body"] for c in CORRECTIONS if c["title"].startswith("State college lists"))
     assert len(states) == 49 and "The 49 state lists" in body
-    assert len(order) == 34 and "changes on 34 of the 49 lists" in body
-    assert shown_set == ["FL", "MA", "NC", "VA"]
-    assert "on 4 (Florida, Massachusetts, North Carolina and Virginia)" in body
-    assert len(numbered_apart) == 47 and "That happened on 47 lists" in body
-    assert all_100 == ["CA", "DE", "IL", "NY", "OH", "PA", "TX"]
-    assert "on 7 (California, Delaware, Illinois, New York, Ohio, Pennsylvania and Texas)" in body
-    assert len(past) == 9 and past["TX"] == 44
-    assert "so 9 lists run past 25 rows; Texas shows 44" in body
-    assert len(shared_first) == 47 and "On 47 lists that college shared first place" in body
-    # The New Mexico example: 13 of 14 was listed ahead of 14 of 15, both shown as 93%.
-    nm = con.execute(published, ["NM"]).fetchall()
-    pairs = [(above, compared) for _, above, compared in nm]
-    assert pairs.index((13, 14)) < pairs.index((14, 15))
-    assert round(100 * 13 / 14) == round(100 * 14 / 15) == 93
-    assert "13 of 14 programs" in body and "14 of 15" in body and "both showed as 93%" in body
+    assert len(order) == 22 and "changes on 22 of the 49 lists" in body
+    assert shown_set == ["FL", "MN", "MO", "NJ", "PA"]
+    assert "on 5 (Florida, Minnesota, Missouri, New Jersey and Pennsylvania)" in body
+    assert len(numbered_apart) == 49 and "That happened on all 49 lists" in body
+    assert all_100 == ["CA", "IL", "MI", "NY", "OH", "TX"]
+    assert "on 6 (California, Illinois, Michigan, New York, Ohio and Texas)" in body
+    assert len(past) == 14 and max(past, key=past.get) == "PA" and past["PA"] == 78
+    assert "so 14 lists run past 25 rows; Pennsylvania shows 78" in body
+    assert len(shared_first) == 49 and "On every list that college shared first place" in body
+    # The Oklahoma example: 19 of 20 was listed directly ahead of 20 of 21, both shown as 95%.
+    pairs = [(above, compared) for _, above, compared in con.execute(published, ["OK"]).fetchall()]
+    assert ((19, 20), (20, 21)) in zip(pairs, pairs[1:], strict=False)
+    assert round(100 * 19 / 20) == round(100 * 20 / 21) == 95
+    assert "19 of 20 programs" in body and "20 of 21" in body and "both showed as 95%" in body
     assert EM_DASH not in body

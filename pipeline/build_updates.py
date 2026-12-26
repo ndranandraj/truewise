@@ -54,6 +54,10 @@ def collect_snapshots() -> list[dict]:
         return []
     out = []
     for d in sorted(ARCHIVE.iterdir(), reverse=True):
+        # monitor_diff writes archive/fvt/diffs/ once two snapshots exist. Listed as a snapshot, it
+        # put "last verified diffs" on the homepage.
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name):
+            continue
         if not d.is_dir():
             continue
         meta = _read_source(d)
@@ -70,7 +74,7 @@ def collect_snapshots() -> list[dict]:
         }
         if pq.exists():
             con = duckdb.connect()
-            rec["rows"] = con.sql(f"SELECT count(*) FROM read_parquet('{pq}')").fetchone()[0]
+            rec["rows"] = con.sql(f"SELECT count(*) FROM read_parquet('{pq}')").fetchall()[0][0]
         out.append(rec)
     return out
 
@@ -95,33 +99,221 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 # what the page said before and what it says now, so a reader who quoted the old figure can see why.
 CORRECTIONS = [
     {
-        "date": "November 2026",
+        "date": "December 2026",
         "title": "State college lists: renamed for what they measure, and ranked on the exact share",
         "body": (
             "The 49 state lists were titled 'Best-value colleges in [state] by graduate earnings'. "
             "They rank colleges by the share of their programs whose graduates earned more than a "
             "typical high-school graduate. Price is not part of that measure, so each list is now "
             "titled 'Colleges in [state]: how often graduates out-earn a high-school graduate'. The "
-            "addresses are unchanged. Three things on the lists were wrong. First, the order used "
-            "the share rounded to a whole percentage. In New Mexico a college with 13 of 14 programs "
-            "above the line was listed ahead of one with 14 of 15, because both showed as 93% and "
+            "addresses are unchanged. Two things on the lists were wrong. First, the order used "
+            "the share rounded to a whole percentage. In Oklahoma a college with 19 of 20 programs "
+            "above the line was listed ahead of one with 20 of 21, because both showed as 95% and "
             "its median earnings were higher. Ranked on the exact share, the order of the colleges "
-            "shown changes on 34 of the 49 lists, and on 4 (Florida, Massachusetts, North Carolina "
-            "and Virginia) a college with a lower share had been shown while one with a higher "
+            "shown changes on 22 of the 49 lists, and on 5 (Florida, Minnesota, Missouri, New Jersey "
+            "and Pennsylvania) a college with a lower share had been shown while one with a higher "
             "share was left off. Second, colleges with the same share were numbered 1, 2, 3 as if "
-            "the share ranked them. That happened on 47 lists, and on 7 (California, Delaware, "
-            "Illinois, New York, Ohio, Pennsylvania and Texas) every college shown was at 100%. "
-            "Colleges with the same share now have the same rank, a sentence above each table says "
-            "how they are ordered, and every college tied at the cut-off is shown, so 9 lists run "
-            "past 25 rows; Texas shows 44. Each list's share card named one college as number 1. On "
-            "47 lists that college shared first place, and the card now says how many do. Third, "
-            "the pages called the comparison the federal earnings-premium test. They count graduate "
-            "programs against the high-school line, which the federal test does not, and they now "
-            "say so. The share is printed with its counts, for example 14 of 15 (93.3%), and the "
-            "download gives the counts as columns. These counts describe the lists built from the "
-            "10 June 2026 College Scorecard release. No program count or earnings figure changed."
+            "the share ranked them. That happened on all 49 lists, and on 6 (California, Illinois, "
+            "Michigan, New York, Ohio and Texas) every college shown was at 100%. Colleges with the "
+            "same share now have the same rank, a sentence above each table says how they are "
+            "ordered, and every college tied at the cut-off is shown, so 14 lists run past 25 rows; "
+            "Pennsylvania shows 78. Each list's share card named one college as number 1. On every "
+            "list that college shared first place, and the card now says how many do. The share is "
+            "printed with its counts, for example 19 of 20 (95%), and the download gives the counts "
+            "as columns. These counts describe the lists built from the November 2026 data. On the "
+            "June data, which the lists used until 24 December, the order changes on 34 lists, and "
+            "on 4 a college was left off while one with a lower share was shown. No program count or "
+            "earnings figure changed."
         ),
         "link": "/lists/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Graduate programs compared with high-school graduates were described as the federal test",
+        "body": (
+            "Notes on major pages, Careers, Compare, the 49 state college lists and the older college "
+            "view in the lookup described the comparison with a typical high-school graduate as the "
+            "federal earnings-premium test. The federal test uses that line for undergraduate programs "
+            "only; it holds graduate programs to a bachelor's-holder line. On the November 2026 data, "
+            "193 of the 296 major pages have a graduate degree row, 291 of the 750 major and degree "
+            "combinations in Careers are graduate degrees, and the share shown in Compare counts "
+            "graduate programs at 1,544 of 4,962 colleges. So did 751 of the 954 rows then on the state lists. "
+            "The notes now say that for graduate programs this is Truewise's comparison, not the "
+            "federal test. No figure changed."
+        ),
+        "link": "/earnings-test/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Major share cards: the figure did not say which degree it was for",
+        "body": (
+            "The image shown when a major page is shared gave one median earnings figure with no "
+            "credential. On the November 2026 data, 247 of the 296 cards show a bachelor's figure; the "
+            "other 49 show a master's (19), undergraduate certificate (16), associate's (8) or first "
+            "professional degree (6) figure, which a reader could take for a bachelor's. The caption "
+            'now names the credential first. It also said "salary"; the figure is median earnings. No '
+            "figure changed."
+        ),
+        "link": "/majors/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Bachelor's majors with the lowest debt relative to earnings gain: rounding twice misplaced four majors",
+        "body": (
+            "This list takes each program's debt as years of earnings gain and shows the middle figure "
+            "for each major. It used program figures already rounded to one decimal, then rounded the "
+            "result again. On the November 2026 data, Construction Engineering and Insurance read 0.3 "
+            "years and should have read 0.4. Information Science/Studies (78 programs) and Business, "
+            "Management, Marketing, and Related Support Services, Other (16) should have been listed at "
+            "0.4 years and were left off. Each figure is now rounded once, and the list has 32 rows "
+            "instead of 30. On the June data the same mistake gave Engineering-Related Fields 0.5 years "
+            "instead of 0.4, which kept it off the list. The older college view in the lookup, now shown "
+            "only when a college's own page cannot be found, had the same mistake in its typical figure, "
+            "and its national median Pell share read 44% instead of 43%. College pages were not affected. "
+            "The entry below about 21 tied fields also gave the list's length on the June data, 46 rows, "
+            "as if it were current; it now says which data it describes."
+        ),
+        "link": "/lists/fastest-debt-payback-majors/",
+    },
+    {
+        "date": "December 2026",
+        "title": "FVT/GE finding refreshed to ED's 11 December list, with the 2026 cycle counted separately",
+        "body": (
+            "The finding now uses the list ED published on 11 December 2026, compiled on 7 December, "
+            "instead of the one compiled on 6 August. 1,056 of 4,702 colleges had at least one required "
+            "2024 or 2025 component recorded as not submitted, where August's list showed 1,932 of 4,635. "
+            "Of those 1,932, 728 are now recorded as having submitted everything that was outstanding, "
+            "ED no longer requires what was outstanding from 154, and 20 are some of each. 26 colleges "
+            "are newly recorded with a component not submitted. Every other figure on the page now comes "
+            "from the new list too: undergraduate programs fall short of the high-school line 8.2% of the "
+            "time at colleges with nothing outstanding and 18.5% at the others, where 15.1% would be "
+            "expected from their sectors and credentials. A separate section counts the 2026 cycle: "
+            "680 of the 4,423 colleges with a 2026 component to report had at least one not submitted. ED's "
+            "August statuses remain available as a CSV."
+        ),
+        "link": "/findings/fvtge-reporting/",
+    },
+    {
+        "date": "December 2026",
+        "title": "New College Scorecard data: the headline moves from 1 in 10 to 1 in 11",
+        "body": (
+            "The Department of Education published new College Scorecard files on 15 October and "
+            "2 November 2026, and every college figure here now comes from them. Undergraduate "
+            "programs whose graduates earn less than a typical high-school graduate went from 4,308 "
+            "of 41,198 (10.5%) to 3,891 of 42,429 (9.2%). Part of that change is new data, and part "
+            "corrects a comparison this site had wrong, described in the next entry. ED's new "
+            "high-school lines, based on 2024 Census estimates and lower in most states, would alone "
+            "take 10.5% to 9.8%. ED's new one-year earnings, with the programs it added and removed, "
+            "would alone take it to 9.9%, and we estimate that most of that step is the correction. "
+            "Where ED published a four-year figure in both files, it did not change. ED's new file gives "
+            "no high-school line for Puerto Rico, so its 554 programs with a verdict, 47 of which "
+            "fell short, now have none. It also dropped 156 schools that had pages here, often a "
+            "sign a school has closed or merged; their addresses now lead to a page that lists them."
+        ),
+        "link": "/methodology/#the-headline-number-in-full",
+    },
+    {
+        "date": "December 2026",
+        "title": "Programs judged on one-year earnings were compared with a high-school line in later dollars",
+        "body": (
+            "Where ED publishes no four-year earnings for a program, this site uses the one-year "
+            "figure and marks it. From launch in July 2026 until this update, those one-year figures "
+            "were earnings measured in 2020 and 2021 and stated in 2022 dollars, while the high-school "
+            "lines beside them were in 2024 dollars. That made these programs look worse than they should have. Restating the one-year figures in "
+            "2024 dollars with the Consumer Price Index, we estimate that 206 of the 1,326 "
+            "undergraduate programs counted as falling short on one-year earnings would not have, and "
+            "that the headline would have been 4,102 of 41,198 (10.0%) instead of 4,308 (10.5%), still "
+            "1 in 10. We estimate that wrong verdicts appeared on 213 college pages, and the dollar "
+            "gap beside every one-year figure was too low. The 38,287 programs judged on four-year "
+            "earnings were not affected. In ED's new files, one-year earnings, four-year earnings and "
+            "the high-school lines are all in 2024 dollars, so the comparison is now like for like. "
+            "The version 0.1.0 dataset, released in August 2026, still has the old comparison. ED "
+            "states dollar years in its data dictionary, not in the data files, and we had not "
+            "checked them. A data update now stops if they differ."
+        ),
+        "link": "/methodology/#the-headline-number-in-full",
+    },
+    {
+        "date": "December 2026",
+        "title": "Graduate-program finding: the top of its range rests on a figure in 2022 dollars",
+        "body": (
+            "The finding compares graduate programs' earnings with one national line for bachelor's "
+            "degree holders, $58,000 to $66,000. The top of that range rests on a National Center for "
+            "Education Statistics figure of $66,600, which is in 2022 dollars, while the earnings are "
+            "in 2024 dollars. The page now says so beside its range. In 2024 dollars that figure is "
+            "about $71,400, and 4,560 programs fall below it, against 3,515 at $66,000. The range itself "
+            "has not changed yet. The finding still calls it a likely overestimate, because the "
+            "federal rule holds each program to the lowest of three figures and exempts many."
+        ),
+        "link": "/findings/stats-grad-exposure/",
+    },
+    {
+        "date": "December 2026",
+        "title": "FVT/GE finding: its earnings figures counted graduate programs",
+        "body": (
+            "The finding compares how often graduates earn less than a typical high-school graduate "
+            "at colleges with and without a missing file. Its three figures, 6.6%, 11.5% and 14.1%, "
+            "counted every credential, including graduate programs, while the table beneath them and "
+            "the method described undergraduate programs. Counted as the table counts, they were "
+            "8.5%, 14.4% and 17.6%. On the new College Scorecard data they are 7.4%, 13.3% and 15.8%. "
+            "It remains an association, not an explanation."
+        ),
+        "link": "/findings/fvtge-reporting/#earnings",
+    },
+    {
+        "date": "December 2026",
+        "title": "High schools: students-per-counselor figures that could not be real",
+        "body": (
+            "High School Compare showed a students-per-counselor ratio for every school that reported "
+            "counselors, including filings that cannot be real: Huntington Beach High reports 300 "
+            "full-time counselors for 2,721 students, which read as 9:1. These counts are in the "
+            "federal data as filed. For the 50 schools reporting ten or more counselors at fewer than "
+            "50 students each, Compare now shows the count as filed and no ratio, and those schools "
+            "no longer count towards their state's median on High School rankings. Eleven medians "
+            "move: eight states by one student, the District of Columbia by three, South Dakota by "
+            "five, and Oregon by ten, from 248 to 258. At one school, "
+            "Kalama High, one figure fills the counselor, police and guard columns, so its police and "
+            "guard answers now read as not reported. The published dataset keeps every count as filed."
+        ),
+        "link": "/methodology/#k12",
+    },
+    {
+        "date": "December 2026",
+        "title": "College lookup and Compare: some percentages read one point off",
+        "body": (
+            "Pell, first-generation and completion shares were rounded twice, so a school at 16.45% "
+            "became 16.5% and then read 17%. On the June data, this put 223 Pell "
+            "shares, 200 first-generation shares and 195 completion rates one point off, nearly always "
+            "too high. They are now rounded once. College profiles' earnings and cost figures were not "
+            "affected."
+        ),
+        "link": "/methodology/",
+    },
+    {
+        "date": "December 2026",
+        "title": "College lookup: website links that did not reach the school",
+        "body": (
+            "The Department of Education's website field is free text, and the college lookup turned "
+            "it into a link as written. Ten schools had a broken link from the value NA, and two had "
+            "a broken link because a second address or a sentence followed the first. One linked to "
+            "gmail.com, because its email address was entered as a web address. The link now goes to "
+            "the first address given, and a value with no real address gives no link. No figures "
+            "changed."
+        ),
+        "link": "/methodology/",
+    },
+    {
+        "date": "December 2026",
+        "title": "Bachelor's majors with the lowest debt relative to earnings gain: 21 tied fields were left out",
+        "body": (
+            "This list stopped at 25 rows, but on the June data 23 fields showed the same figure, 0.5 "
+            "years, for its last two places. Two appeared and 21 did not, decided only by how their names "
+            "sort, including Registered Nursing (835 programs), Finance (387), Computer and Information "
+            "Sciences (351), Economics (317) and Civil Engineering (200). Every field tied at the cut-off "
+            "is now shown, which on the June data makes 46 rows. How many rows there are depends on the "
+            "data. This change altered no figure."
+        ),
+        "link": "/lists/fastest-debt-payback-majors/",
     },
     {
         "date": "November 2026",
@@ -282,8 +474,9 @@ def render(snaps: list[dict]) -> str:
     p.append('    <nav class="crumbs">Updates</nav>\n')
     p.append("    <h1>Update log</h1>\n")
     p.append(
-        '    <div class="verdict">A monitor checks the federal data on the 8th of each month. This page '
-        "lists every snapshot it recorded, gaps included: one entry per snapshot, each with the exact "
+        '    <div class="verdict">A monthly job checks that the data we hold is intact and how old '
+        "ED&rsquo;s release is. It cannot reach ED&rsquo;s servers, so each new release is fetched by "
+        "hand. This page lists every snapshot, gaps included: one entry per snapshot, each with the exact "
         "files fetched, when they were fetched, and a checksum anyone can recompute. The Department of "
         "Education publishes only the current release, so this archive is the history it does not "
         "keep. Corrections to our own figures are listed first.</div>\n"
@@ -298,8 +491,8 @@ def render(snaps: list[dict]) -> str:
 
     if not snaps:
         p.append(
-            '    <p class="idline">No snapshots recorded yet. The monitor runs on the 8th of each '
-            "month and will log its first entry here.</p>\n"
+            '    <p class="idline">No snapshots recorded yet. The first release fetched will be '
+            "logged here.</p>\n"
         )
     else:
         with_data = [s for s in snaps if s["has_dataset"]]
@@ -323,11 +516,16 @@ def render(snaps: list[dict]) -> str:
                     d = diff_between(s["path"], prev["path"])
                     if d:
                         p.append(
-                            f'      <p class="upd-meta">Compared with {esc(prev["date"])}: '
-                            f"<b>{d.get('newly_failing', 0):,}</b> programs newly fell short, "
-                            f"<b>{d.get('newly_passing', 0):,}</b> newly cleared the bar, "
-                            f"<b>{d.get('added', 0):,}</b> added, <b>{d.get('removed', 0):,}</b> removed, "
-                            f"<b>{d.get('earnings_revised', 0):,}</b> had earnings revised.</p>\n"
+                            f'      <p class="upd-meta">Compared with {esc(prev["date"])}, counting '
+                            "each campus&rsquo;s row: "
+                            f"<b>{d.get('newly_failing', 0):,}</b> went from clearing the bar to "
+                            f"falling short and <b>{d.get('newly_passing', 0):,}</b> the other way; "
+                            f"<b>{d.get('gained_failing', 0) + d.get('gained_passing', 0):,}</b> "
+                            f"gained a verdict, <b>{d.get('gained_failing', 0):,}</b> of them falling "
+                            f"short; <b>{d.get('lost_verdict', 0):,}</b> lost one; "
+                            f"<b>{d.get('added', 0):,}</b> added, <b>{d.get('removed', 0):,}</b> "
+                            f"removed; <b>{d.get('earnings_revised', 0):,}</b> had earnings revised "
+                            "by $1,000 or more.</p>\n"
                         )
             else:
                 p.append(

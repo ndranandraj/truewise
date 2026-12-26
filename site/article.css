@@ -23,7 +23,7 @@
    never mid-phrase. Its own line height, because .art p (1.6) would otherwise override it. */
 .kf__figure { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; margin: 0; }
 .kf__num { font-family: var(--mono); font-weight: 500; font-size: clamp(40px, 11vw, 64px); line-height: 1; letter-spacing: -0.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.kf__of { font-family: var(--font); font-size: var(--t-sub); line-height: 1.3; color: var(--ink-soft); white-space: nowrap; }
+.kf__of { font-family: var(--font); font-size: var(--t-sub); line-height: 1.3; color: var(--ink-soft); }
 .art .kf__text { font-size: var(--t-sub); line-height: 1.45; color: var(--ink); margin: var(--sp-control) 0 0; max-width: 56ch; }
 .art .kf__qual { font-size: var(--t-ui); line-height: 1.5; color: var(--ink-soft); margin: var(--sp-related) 0 0; padding-top: var(--sp-related); border-top: 1px solid var(--line-soft); max-width: 62ch; }
 @media (max-width: 520px) { .art .kf__text { font-size: var(--t-ui); line-height: 1.5; } }
@@ -31,28 +31,48 @@
 .kf__more { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: var(--sp-related) 0 0; font-size: var(--t-ui); color: var(--ink-soft); }
 .kf__more b { font-family: var(--mono); color: var(--ink); font-weight: 600; }
 
-/* Section nav. A labelled row of chips; on phones it sticks under the 65px header and scrolls
-   sideways, with a fade and a visible scrollbar so the later sections are discoverable. From 1200px
-   the side rail carries the same links, so the row is hidden there. */
+/* Section nav. A labelled list of chips that wraps. On phones, once pipeline/sectnav_script.js has
+   run (.sectnav--scroll), it becomes one row that sticks under the header and scrolls sideways, with
+   a fade and a visible scrollbar so the later sections are discoverable; the script keeps a focused
+   link clear of the fade and the edges. Without the script (JavaScript off, or the script failing)
+   the chips keep wrapping and the bar scrolls with the page, so no link can be hidden (review of
+   11 October). From 1200px the side rail carries the same links, so the row is hidden. */
 .sectnav { margin: 0 0 var(--sp-section); }
 .sectnav__label { font-size: var(--t-label); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 var(--sp-control); }
 .sectnav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .sectnav a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--t-fine); color: var(--ink-soft); text-decoration: none; background: var(--surface); }
+/* The focus ring is painted inside the chip (the 2px outline from styles.css, pulled in by its width).
+   Moving focus brings at most a link's border box on screen, so a ring outside the box could be cut by
+   the screen's edge, the header or the row, in any layout, and no script can repair that with
+   JavaScript off. A ring inside the box shows whenever the link does (review of 5 November). */
+.sectnav a:focus-visible { outline-offset: -2px; }
+/* The margin brings the whole link on screen when part of it is past the edge. Measured in Firefox on
+   5 November: a 12px margin left a link cut by up to 5.5px (12px at 200% text), and from 24px none was
+   cut. It is in rem because the amount needed grew with the text, and this leaves room to spare. */
+.sectnav a { scroll-margin-block: 2rem; }
 .sectnav a:hover { border-color: var(--brand); color: var(--brand); }
 @media (max-width: 767px) {
-  .sectnav { position: sticky; top: var(--hdr-h, 0px); z-index: 5; background: var(--paper); margin: 0 calc(-1 * var(--s5, 20px)) var(--sp-group); padding: 8px var(--s5, 20px) 6px; border-bottom: 1px solid var(--line); }
-  .sectnav__label { display: none; }
-  .sectnav__scroll { position: relative; }
-  .sectnav__scroll::after { content: ""; position: absolute; top: 0; right: 0; bottom: 8px; width: 36px; pointer-events: none; background: linear-gradient(90deg, rgba(251, 250, 248, 0), var(--paper)); }
-  .sectnav ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-  .sectnav li:last-child { padding-right: 36px; }
-  .sectnav a { white-space: nowrap; }
+  .sectnav--scroll { position: sticky; top: var(--hdr-h, 0px); z-index: 5; background: var(--paper); margin: 0 calc(-1 * var(--s5, 20px)) var(--sp-group); padding: 8px var(--s5, 20px) 6px; border-bottom: 1px solid var(--line); }
+  .sectnav--scroll .sectnav__label { display: none; }
+  .sectnav--scroll .sectnav__scroll { position: relative; container-type: inline-size; }
+  .sectnav--scroll .sectnav__scroll::after { content: ""; position: absolute; top: 0; right: 0; bottom: 8px; width: 36px; pointer-events: none; background: linear-gradient(90deg, rgba(251, 250, 248, 0), var(--paper)); }
+  .sectnav--scroll ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  /* Room for the last link to scroll clear of the fade: 36px fade, and the script's 4px gap. */
+  .sectnav--scroll li:last-child { padding-right: 40px; }
+  /* A link is never wider than the part of the row it can be scrolled into: the row less the fade, the
+     script's gap and its edge, 42px, with 2px to spare. Linux Firefox at 200% text set "Look up a
+     college" 245px wide against 238px clear on a 320px screen, so no scroll could show it whole and
+     one end was always cut (CI, 8 November). A label that long now wraps inside its chip; every other
+     chip keeps one line, because the list items keep their own width. */
+  .sectnav--scroll li { flex: none; }
+  .sectnav--scroll a { max-width: calc(100cqw - 44px); }
 }
 @media (min-width: 1200px) { .sectnav { display: none; } }
 .art section { margin: 0 0 var(--sp-section); }
 /* A long word in an article heading or a chart's source note may break when it cannot fit on a line
    by itself (the FVT/GE finding at 320px with enlarged text); at normal size no word is that long. */
 .art h1, .chart-src { overflow-wrap: break-word; }
+.art h1 { hyphens: manual; }
 .art .crumbs { margin-top: 12px; }
 .art h2 { font-family: var(--display); font-size: var(--t-section); line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 var(--sp-related); }
 .art p { line-height: 1.6; max-width: 66ch; }
@@ -146,3 +166,35 @@ details.more li { line-height: 1.6; margin: 0 0 8px; max-width: 66ch; }
 /* Paragraphs here follow one another, and the site resets paragraph margins to zero. Scoped to
    this page (main.et) so the findings keep their spacing. */
 .et section > p + p, .et section > p + .tscroll, .et section > .tscroll + p, .et section > p + .et-steps { margin-top: var(--sp-related); }
+/* The FVT/GE finding as refreshed in December 2026 (Prototype J). */
+/* The deadline, below the key finding: no count is read as final. */
+.ext { margin: 0 0 var(--sp-group); padding: 10px 14px; border-left: 4px solid var(--caution); background: var(--caution-bg); border-radius: 0 var(--r-sm) var(--r-sm) 0; max-width: 66ch; }
+.ext p { margin: 0; line-height: 1.55; }
+/* Paragraphs carry no margin of their own; these two sections run several together. */
+#changed > p, .c26 > p { margin-bottom: var(--sp-related); }
+#changed > .tscroll, .c26 > .tscroll { margin-bottom: var(--sp-related); }
+/* A label long enough to wrap keeps clear of the button's edge; one line stays the usual height. */
+.lookup .btn { padding-block: 8px; }
+.fate { margin: 0 0 var(--sp-related); padding-left: 1.2em; max-width: 66ch; }
+.fate li { margin: 0 0 6px; line-height: 1.55; }
+.hist { font-size: var(--t-fine); color: var(--ink-soft); }
+/* The 2026 cycle is a separate count, framed so it is not read as part of the 2024 and 2025 one. The
+   figure inside needs no frame of its own: a second one pushed it past its box at 200% text. */
+.c26 { border: 1px solid var(--line); border-top: 4px solid var(--ink-faint); border-radius: var(--r-md); padding: 18px clamp(10px, 4vw, 20px) 6px; background: var(--surface); }
+.c26 > .c26__tag { font-size: var(--t-label); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 2px; }
+.kf--c26 { border: 0; border-radius: 0; padding: 0; background: none; }
+/* The lookup's two counts sit in columns, then side by side under the name, then stacked, by the
+   width of the lookup in its own text, so enlarged text moves through the same steps. */
+.lookup { container: lk / inline-size; }
+.lookup__rows li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.lookup__count b { white-space: nowrap; }
+.lookup__count--c26 { grid-column: 3; }
+.lookup__count--na b { color: var(--ink-soft); }
+@container lk (max-width: 30em) {
+  .lookup__rows li { grid-template-columns: 1fr 1fr; }
+  .lookup__rows li .lookup__name, .lookup__rows li .lookup__meta { grid-column: 1 / -1; }
+  .lookup__count, .lookup__count--c26 { grid-row: auto; grid-column: auto; text-align: left; }
+}
+@container lk (max-width: 18em) {
+  .lookup__rows li { grid-template-columns: 1fr; }
+}
