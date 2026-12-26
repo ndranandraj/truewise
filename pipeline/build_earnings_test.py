@@ -41,7 +41,7 @@ SUMMARY = SITE / "data" / "value_check_summary.json"
 
 # Set on the day the page is released. Until then the dateline carries only the date the rule was
 # last read, because a publication date that has not happened is not a known value.
-PUBLISHED_ON = ""
+PUBLISHED_ON = "25 Dec 2026"
 FACTS_CHECKED = "14 Nov 2026"
 
 FR_URL = (
@@ -161,7 +161,7 @@ def render_page(s: dict) -> str:
         <li><b class="et-when">4 July 2025</b><span>The Working Families Tax Cuts Act becomes law (Public Law 119-21). Section 84001 sets the earnings test.</span></li>
         <li><b class="et-when">20 April 2026</b><span>ED publishes its proposed rule.</span></li>
         <li><b class="et-when">1 July 2026</b><span>ED publishes the final rule.</span></li>
-        <li><b class="et-when">1 October 2026</b><span>Colleges&rsquo; reporting deadline for 2026. <a href="/findings/fvtge-reporting/">Which colleges had not filed earlier files</a>.</span></li>
+        <li><b class="et-when">1 October 2026</b><span>Colleges&rsquo; original reporting deadline for 2026. ED has extended it to 15 January 2027. <a href="/findings/fvtge-reporting/">Which colleges had not filed earlier files</a>.</span></li>
         <li><b class="et-when">2027</b><span>First results expected.</span></li>
         <li><b class="et-when">1 July 2027</b><span>The rule takes effect.</span></li>
         <li><b class="et-when">From July 2028</b><span>The earliest award year in which a program could lose Direct Loans, after failing twice.</span></li>
