@@ -69,10 +69,18 @@ def test_the_major_page_says_the_line_is_the_federal_one_for_undergraduates_only
 
 
 def test_careers_says_the_same():
+    # Careers opens each major and degree on its own page, so the note is there now: a graduate
+    # degree's page says the comparison is not the federal test, and Careers makes no such claim.
+    from pipeline import build_major_degree_pages as mdp
+
     html = (SITE / "careers" / "index.html").read_text()
     assert "(the federal earnings-premium test)" not in html
-    assert "the line the federal earnings-premium test uses for undergraduate programs" in html
-    assert "Truewise's\n        comparison, not the federal test" in html
+    assert not CLAIM.search(re.sub(r"\s+", " ", html))
+    m = {"decided": 10, "n_pass": 9, "n_fail": 1}
+    graduate = mdp.against_line(m, "1107", "5")
+    assert "compares graduate programs with bachelor&rsquo;s degree holders" in graduate
+    assert "So this comparison is not that test." in graduate
+    assert "for undergraduate programs" in mdp.against_line(m, "1107", "3")
 
 
 CLAIM = re.compile(r"\(\s*the\s+federal\s+\W*earnings-premium\W*\s+test\s*\)")
@@ -87,7 +95,6 @@ def _flat(path: Path) -> str:
     [
         "site/compare/index.html",
         "site/value-check/index.html",
-        "site/careers/index.html",
         "pipeline/build_majors_pages.py",
     ],
 )

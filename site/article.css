@@ -198,6 +198,10 @@ details.more li { line-height: 1.6; margin: 0 0 8px; max-width: 66ch; }
 .md-oneyr { display: block; font-size: var(--t-label); color: var(--ink-soft); }
 .md table.t tbody tr.md-cur > *, .md table.t tbody tr.md-cur:hover > * { background: var(--brand-50); }
 .md table.t tbody tr.md-cur > :first-child { box-shadow: inset 3px 0 0 var(--brand); }
+/* In the table that marks this page's degree, hover and keyboard focus on the other rows use a
+   neutral tint, so "this one" and "under the pointer or focus" never look alike. */
+#degrees table.t tbody tr:not(.md-cur):hover > *,
+#degrees table.t tbody tr:not(.md-cur):focus-within > * { background: var(--bg-alt); }
 /* As a card (phones) the row is one block, so the tint, the bar and the space around the text belong to
    the row: on the cells, the bar ran over the first letter and stopped after one line. */
 @media (max-width: 520px) {
