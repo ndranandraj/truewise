@@ -10,6 +10,8 @@ build_canonical_profiles.py assembles these around the program table:
   sources_section  sources and the three no-verdict states defined
   rail             "On this page" and "At a glance", shown from 1200px
 
+About the college and Colleges to compare are in pipeline/profile_basics.py.
+
 The headline counts undergraduate programs, as the site's headline does. Three reasons a program
 has no verdict are kept apart throughout: no state benchmark, earnings not published, nothing
 reported.
@@ -53,8 +55,9 @@ def plural(n: int, word: str, many: str | None = None) -> str:
     return f"{n:,} {word if n == 1 else (many or word + 's')}"
 
 
-def rest_line(c: dict, n_rest: int) -> str:
-    """What the programs without a verdict are, in the three states kept apart."""
+def rest_line(c: dict, n_rest: int, every: bool = False) -> str:
+    """What the programs without a verdict are, in the three states kept apart. every: the college
+    has no verdict at all, so these are all of its programs and there are no "others"."""
     parts = []
     if c["insufficient"]:
         parts.append((c["insufficient"], "no earnings published"))
@@ -66,10 +69,14 @@ def rest_line(c: dict, n_rest: int) -> str:
         return ""
     if len(parts) == 1:
         verb = "has" if n_rest == 1 else "have"
-        other = "The other one" if n_rest == 1 else f"The other {n_rest:,}"
-        return f"{other} {verb} {parts[0][1]}."
+        if every:
+            who = "It" if n_rest == 1 else f"All {n_rest:,}"
+        else:
+            who = "The other one" if n_rest == 1 else f"The other {n_rest:,}"
+        return f"{who} {verb} {parts[0][1]}."
     listed = [f"{n:,} with {what}" for n, what in parts]
-    return f"The other {n_rest:,}: " + ", ".join(listed[:-1]) + " and " + listed[-1] + "."
+    who = "Of all" if every else "The other"
+    return f"{who} {n_rest:,}: " + ", ".join(listed[:-1]) + " and " + listed[-1] + "."
 
 
 # One line under the verdict box, pointing at the explainer (/earnings-test/, Prototype K2, approved
@@ -179,9 +186,7 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
         qual = []
         if c["nobench"] or reported:
             qual.append(f"<b>0 of {total:,} programs could be assessed.</b>")
-            qual.append(
-                rest_line(c, total).replace(f"The other {total:,}", "Of all " + f"{total:,}", 1)
-            )
+            qual.append(rest_line(c, total, every=True))
         qual.append(
             "This describes what ED published, not how the school&rsquo;s programs perform."
         )
@@ -421,7 +426,20 @@ def sources_section(meta: dict, bench) -> str:
 NAV = [("cost", "Cost"), ("programs", "Programs"), ("sources", "Sources")]
 
 
-def rail(meta: dict, c: dict, net_price) -> str:
+def nav_items(about: bool = False, compare: bool = False) -> list[tuple[str, str]]:
+    """The section links, in page order. About the college and Colleges to compare (November
+    2026) are on every live profile; a page built without them keeps the three it always had."""
+    items = [("cost", "Cost")]
+    if about:
+        items.append(("about", "About"))
+    items.append(("programs", "Programs"))
+    if compare:
+        items.append(("compare", "Compare"))
+    items.append(("sources", "Sources"))
+    return items
+
+
+def rail(meta: dict, c: dict, net_price, nav: list[tuple[str, str]] | None = None) -> str:
     where = ", ".join(p for p in (meta.get("city"), state_label(meta["state"])) if p)
     facts = [("Location", where)]
     if meta.get("control"):
@@ -436,7 +454,7 @@ def rail(meta: dict, c: dict, net_price) -> str:
     )
     facts.append(("Data", f"College Scorecard, {_consts()[1]}"))
     dl = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in facts)
-    links = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in NAV)
+    links = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in nav or NAV)
     return (
         f'    <aside class="rail" aria-label="{esc(meta["name"])} at a glance"><div class="rail__inner">'
         f"<h2>On this page</h2><ul>{links}</ul>"
