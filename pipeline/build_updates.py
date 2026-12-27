@@ -100,6 +100,26 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "Six colleges were shown with the wrong type",
+        "body": (
+            "Grand Canyon University, Waldorf University and the Valley College campuses in Beckley, "
+            "Martinsburg and Cleveland were shown as private for-profit, and are now shown as private "
+            "nonprofit. The University of Arizona Global Campus was shown as private for-profit, and is "
+            "now shown as public. ED's College Scorecard gives a college's type in two files, and for "
+            "these six the files disagree. Truewise used the program-level file. It now uses the "
+            "institution file, which agrees with ED's December 2026 list of FVT/GE reporting on all "
+            "six. The type is printed on each college's profile and in Value Check, and it decides "
+            "which colleges a profile suggests for comparison: that list changes on 23 profiles. In "
+            "the FVT/GE finding, the counts change in eight of the nine sector and credential groups, "
+            "and the rate expected from sector and credential mix stays 15.1%. On the methodology "
+            "page, the estimate that also covers programs with no published earnings moves from 10.4% "
+            "to 10.5%. The type is also corrected in the downloadable data. No earnings figure, "
+            "verdict or headline count changed."
+        ),
+        "link": "/methodology/#sources",
+    },
+    {
+        "date": "December 2026",
         "title": "State college lists: renamed for what they measure, and ranked on the exact share",
         "body": (
             "The 49 state lists were titled 'Best-value colleges in [state] by graduate earnings'. "
