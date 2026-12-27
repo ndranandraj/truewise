@@ -168,10 +168,19 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
                 else "ED&rsquo;s current institution file has no record of the school, often a sign "
                 "it has closed or merged"
             )
+            whose = (
+                f"{name}&rsquo;s one program"
+                if total == 1
+                else f"{c['nobench']:,} of {name}&rsquo;s {total:,} programs"
+            )
             text = (
-                f"ED publishes graduate earnings for {c['nobench']:,} of {name}&rsquo;s "
-                f"{total:,} programs, but there is no state high-school benchmark to compare them "
-                f"with: {why}."
+                f"ED publishes graduate earnings for {whose}, but there is no state high-school "
+                f"benchmark to compare them with: {why}."
+            )
+        elif reported and total == 1:
+            text = (
+                f"ED reports {name}&rsquo;s one program, but publishes no graduate earnings for it, "
+                "so it cannot be compared with the high-school line."
             )
         elif reported:
             text = (
@@ -179,9 +188,10 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
                 "earnings for none of them, so none can be compared with the high-school line."
             )
         else:
+            many = total != 1
             text = (
-                f"ED lists {total:,} programs for {name} but reports no graduate counts, earnings "
-                "or debt for any of them."
+                f"ED lists {f'{total:,} programs' if many else 'one program'} for {name} but reports "
+                f"no graduate counts, earnings or debt for {'any of them' if many else 'it'}."
             )
         qual = []
         if c["nobench"] or reported:

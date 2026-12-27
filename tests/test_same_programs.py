@@ -11,7 +11,6 @@ What these guard, in the order a reader would be misled:
 
 from __future__ import annotations
 
-import hashlib
 import re
 from pathlib import Path
 
@@ -22,7 +21,7 @@ import pipeline.build_college_pages as bcp
 import pipeline.build_site as bs
 import pipeline.profile_layout as pl
 import pipeline.same_programs as sp
-from pipeline.build_canonical_profiles import canonical_page
+from pipeline.build_canonical_profiles import SCORECARD_RELEASE, canonical_page
 
 ROOT = Path(__file__).resolve().parent.parent
 EM_DASH = chr(0x2014)
@@ -284,12 +283,21 @@ def test_with_nothing_in_the_state_the_section_says_so_and_points_to_the_table(m
     )
     assert (
         "and no other college in New Mexico has published earnings for the same programs that can "
-        "be compared with the high-school line, so there is nothing in the state to set beside "
+        "be compared with the high-school line, so there is nothing in New Mexico to set beside "
         "them." in html
     )
     assert '<a href="#programs">Program earnings</a> links to it.' in html
     monkeypatch.setattr(sp, "major_slug_for", lambda cip: None)
     assert "links to it" not in sp.section(_ctx(_p("Masonry", 0, cip="4601")))
+
+
+def test_the_section_names_the_place_because_guam_is_not_a_state():
+    for p in (_p("Masonry", 3), _p("Masonry", 0)):
+        html = sp.section(sp.Context("GU", 30000.0, (p,)))
+        assert "in Guam" in html and "the state" not in html
+    assert "earned elsewhere in Guam, not what this college&rsquo;s graduates earn" in sp.section(
+        sp.Context("GU", 30000.0, (_p("Masonry", 3),))
+    )
 
 
 def test_a_state_without_a_line_prints_no_amount():
@@ -398,26 +406,26 @@ def test_the_build_stops_if_the_section_and_the_summary_disagree(
         bcp.main()
 
 
-# --- The June 2026 release --------------------------------------------------------------------------
+# --- The November 2026 release ----------------------------------------------------------------------
 
-JUNE_VC = "bb6e95ca619b625b773afbb9cf7a24284012fbeb8706652349071479fb0bf018"
 VC_PATH = ROOT / "published" / "value_check.parquet"
 
 
-@pytest.mark.skipif(
-    not VC_PATH.exists() or hashlib.sha256(VC_PATH.read_bytes()).hexdigest() != JUNE_VC,
-    reason="pinned to the 2026-06-10 value_check file",
-)
-def test_the_june_release_serves_645_profiles_and_the_review_example():
+# Tied to the release, not to the file's checksum: a correction to another column must not switch
+# this test off.
+@pytest.mark.skipif(SCORECARD_RELEASE != "2026-11-02", reason="these counts describe that release")
+def test_the_november_release_serves_578_profiles_and_not_the_ones_with_earnings():
     con = duckdb.connect()
     got = sp.load(con, VC_PATH)
-    assert len(got) == 645
-    assert sum(1 for c in got.values() if any(p.others for p in c.programs)) == 596
-    # The review's example: A Better U Beauty Barber Academy, Albuquerque.
-    abu = got["493868"]
-    assert (abu.state, abu.line) == ("NM", 32204.0)
-    assert [(p.name, p.cred, p.others, p.above, round(p.median)) for p in abu.programs] == [
-        ("Cosmetology", "1", 5, 0, 28153)
+    assert len(got) == 578
+    assert sum(1 for c in got.values() if any(p.others for p in c.programs)) == 525
+    # The review's example, A Better U Beauty Barber Academy, has its own earnings since November,
+    # so it has no section. Houston Barber School shows the same case, checked in ED's raw files.
+    assert "493868" not in got
+    houston = got["493743"]
+    assert (houston.state, houston.line) == ("TX", 33516.0)
+    assert [(p.name, p.cred, p.others, p.above, round(p.median)) for p in houston.programs] == [
+        ("Cosmetology", "1", 97, 6, 22561)
     ]
     # Independently of the loader: no served college has undergraduate earnings or a state gap.
     served = ",".join(f"'{u}'" for u in got)

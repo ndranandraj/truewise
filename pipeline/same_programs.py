@@ -215,7 +215,7 @@ def section(ctx: Context) -> str:
             head + '      <p class="same__lede">ED publishes no earnings for this college&rsquo;s '
             f"undergraduate programs, and no other college in {name} has published earnings for "
             "the same programs that can be compared with the high-school line, so there is "
-            f"nothing in the state to set beside them.{where}"
+            f"nothing in {name} to set beside them.{where}"
             "</p>\n    </section>\n"
         )
     shown = have[:MAX_ROWS]
@@ -272,7 +272,7 @@ def section(ctx: Context) -> str:
         head + '      <p class="same__lede">ED publishes no earnings for this college&rsquo;s '
         f"undergraduate programs. It does for the same programs at other colleges in {name}. "
         "<b>These are other colleges&rsquo; graduates, not this college&rsquo;s.</b> They show "
-        "what graduates of the same program earned elsewhere in the state, not what this "
+        f"what graduates of the same program earned elsewhere in {name}, not what this "
         f"college&rsquo;s graduates earn.{more}</p>\n"
         '      <div class="tscroll same" tabindex="0" role="region" aria-label="The same programs '
         f'at other colleges in {name}"><table class="t"><thead><tr><th>Program</th>'
