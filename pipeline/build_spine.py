@@ -205,12 +205,21 @@ def main() -> None:
                 {_num(fos, "debt_median")}           AS debt_median
             FROM fos_raw
         )
+        , kind AS (
+            -- The type as ED's institution file gives it, in the words the Field-of-Study file
+            -- uses. A college it does not list, or a code it does not define, keeps the latter's.
+            SELECT {_txt(inst, "unitid")} AS unitid,
+                   CASE {_txt(inst, "control")} WHEN '1' THEN 'Public'
+                        WHEN '2' THEN 'Private, nonprofit'
+                        WHEN '3' THEN 'Private, for-profit' END AS inst_control
+            FROM inst_raw
+        )
         SELECT
-            p.*,
+            p.* REPLACE (COALESCE(k.inst_control, p.control) AS control),
             i.state                        AS state,
             i.earnings_threshold_state     AS earnings_threshold_state,
             i.earnings_threshold_national  AS earnings_threshold_national
-        FROM p LEFT JOIN institutions i USING (unitid)
+        FROM p LEFT JOIN institutions i USING (unitid) LEFT JOIN kind k USING (unitid)
         """
     )
 

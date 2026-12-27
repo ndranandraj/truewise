@@ -233,6 +233,10 @@ table.t a:hover { color: var(--brand); text-decoration: underline; }
    declares both. 11px of padding on a 15px step at line-height 1.5 is a 46px target,
    past the 44px floor the phone pass asked for. */
 .dl-note { color: var(--ink-faint); font-size: var(--t-fine); }
+/* A state list's line on how to read its order: beside the table, never in the small print. */
+.ln-tie { font-size: var(--t-ui); line-height: 1.5; color: var(--ink); background: var(--bg-alt); border-left: 3px solid var(--caution); padding: 10px 14px; border-radius: 0 var(--r-sm) var(--r-sm) 0; max-width: 66ch; margin: 0 0 18px; }
+/* The count leads; the percentage it gives is quieter beside it. */
+.ln-pct { color: var(--ink-soft); }
 .upd { border-left: 3px solid var(--line); padding: 2px 0 2px 16px; margin: 20px 0; }
 .upd h2.sec { margin: 4px 0 6px; font-size: var(--t-sub); }
 .upd-meta { color: var(--ink-soft); font-size: var(--t-ui); max-width: var(--measure); line-height: 1.55; margin: 4px 0; overflow-wrap: anywhere; }
@@ -313,10 +317,28 @@ def sectnav_script() -> str:
     return f"<script>{SECTNAV_JS}</script>"
 
 
-def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
+def mark_section(html: str, current: dict[str, str]) -> str:
+    """aria-current on the header's links to the page's own section, in the bar and in the menu:
+    "page" on the section's own page, "true" on a page inside it (the K-12 subpages' convention).
+    The build stops if a link is not there twice, so a renamed link cannot drop the mark silently."""
+    start = html.index('<header class="site-header">')
+    end = html.index("</header>", start)
+    header = html[start:end]
+    for href, value in current.items():
+        header, n = re.subn(
+            rf'(<a href="{re.escape(href)}")>', rf'\1 aria-current="{value}">', header
+        )
+        if n != 2:
+            raise SystemExit(f"mark_section: {href} appears {n} times in the header, not 2")
+    return html[:start] + header + html[end:]
+
+
+def head(title, desc, canonical, extra_ld="", og_image="/og.png", current=None) -> str:
+    """The page head and the site header. `current` marks the header links to the page's own section
+    (see mark_section): the Majors and Findings indexes, and every page inside those two sections."""
     ensure_pg_css()
     og = f"{BASE}{og_image}" if og_image.startswith("/") else og_image
-    return f"""<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -348,18 +370,18 @@ def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
         <span class="brand-tagline">Honest US education data</span>
       </div>
       <nav aria-label="Primary">
-        <a href="/careers/">Careers</a>
+        <a href="/majors/">Majors</a>
+        <a href="/findings/">Findings</a>
         <a href="/k12/">High schools</a>
-        <a href="/#data">Data</a>
         <a href="/methodology/">Methodology</a>
         <a href="/about/">About</a>
         <a class="nav-cta" href="/value-check/">Find a college</a>
         <details class="nav-toggle">
           <summary aria-label="Menu">&#9776;</summary>
           <div class="menu">
-            <a href="/careers/">Careers</a>
+            <a href="/majors/">Majors</a>
+            <a href="/findings/">Findings</a>
             <a href="/k12/">High schools</a>
-            <a href="/#data">Data</a>
             <a href="/methodology/">Methodology</a>
             <a href="/about/">About</a>
           </div>
@@ -370,6 +392,7 @@ def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
   </header>
   <span id="main" tabindex="-1"></span>
 """
+    return mark_section(page, current) if current else page
 
 
 # The one footer. Every generated page uses this constant and every hand-written page carries the

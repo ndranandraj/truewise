@@ -303,9 +303,11 @@ def build_model(con) -> tuple[dict, dict, dict]:
 
     med_pell, med_compl, med_pr = _median(pell_vals), _median(compl_vals), _median(pr_vals)
     benchmarks = {
-        "pell_median": round(med_pell, 3) if med_pell is not None else None,
-        "completion_median": round(med_compl, 3) if med_compl is not None else None,
-        "pass_rate_median": round(med_pr, 3) if med_pr is not None else None,
+        # Kept whole, as the shares are: at three places the page rounded twice (a median Pell share
+        # of 43.485% became 43.5% and read 44%).
+        "pell_median": med_pell,
+        "completion_median": med_compl,
+        "pass_rate_median": med_pr,
     }
     for s in schools.values():
         pr = _pass_rate(s)
