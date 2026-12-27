@@ -11,7 +11,7 @@ small-cohort values are `null` (never imputed). Distributed as `value_check.parq
 | `opeid6` | string | 6-digit OPEID (Office of Postsecondary Education ID). |
 | `inst_name` | string | Institution name. |
 | `state` | string | Institution's state (2-letter). |
-| `control` | string | Public / Private nonprofit / Private for-profit / Foreign. |
+| `control` | string | Public / Private, nonprofit / Private, for-profit / Foreign. From the Institution file (`CONTROL`); from the Field-of-Study file only for a college the Institution file does not list. Until December 2026 it was always the Field-of-Study file's. |
 | `cip_code` | string | 4-digit CIP code (field of study). |
 | `cip_desc` | string | Field-of-study name. |
 | `credential_level` | string | Credential level code (Scorecard `CREDLEV`). |

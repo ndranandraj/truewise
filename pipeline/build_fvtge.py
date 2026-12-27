@@ -55,7 +55,7 @@ OUT_DIR = SITE / "findings" / SLUG
 # presentation change, never automatically on a cosmetic or unrelated deploy. The data's own date
 # ("as of 6 August 2026") comes from ED's compile date and is separate.
 PUBLISHED_ON = "23 Sep 2026"
-UPDATED_ON = "24 Dec 2026"
+UPDATED_ON = "27 Dec 2026"
 # Every version of ED's list that has been counted by this page's method: (compiled, published, listed,
 # with a 2024 or 2025 component not submitted). The last one is the finding's and comes from the data.
 # August's is checked against its kept file, and the others against ED's spreadsheets where those are
@@ -200,6 +200,14 @@ def compute(con) -> dict:
     ]
 
     matched = q("SELECT count(DISTINCT e.opeid6) FROM ed e JOIN vc v USING (opeid6)")[0][0]
+    # The list's own type counts colleges by sector; the comparison below uses College Scorecard's,
+    # because it is per program. ED's two records do not always agree, so the page says how often.
+    other_type = q(
+        """SELECT count(DISTINCT e.opeid6) FROM ed e JOIN vc v USING (opeid6)
+           WHERE v.control <> CASE e.control WHEN 'Private Non-Profit' THEN 'Private, nonprofit'
+                                             WHEN 'Private For-Profit' THEN 'Private, for-profit'
+                                             ELSE e.control END"""
+    )[0][0]
 
     # The association. Undergraduate programs with an earnings verdict, at institutions on ED's list:
     # the high-school line is the test for these, and the method and the nine-group table say so.
@@ -271,6 +279,7 @@ def compute(con) -> dict:
             "unstandardised": std[1] or 0,
         },
         "cells": cells,
+        "other_type": other_type,
         "gone": q(f"SELECT count(*) FROM ed WHERE {all_gone}")[0][0],
         "any_cycle": q("SELECT count(*) FROM ed WHERE num_miss_total > 0")[0][0],
         "c26": _cycle_2026(q, total, by_status(CURRENT_LABELS)),
@@ -732,7 +741,7 @@ def render_page(s, h) -> str:
         <li><b>Counted.</b> A college counts in the 2024 and 2025 figure if any of the seven components is &ldquo;Not Submitted&rdquo;, out of every listed college ({total:,}). &ldquo;No component recorded as submitted&rdquo; means at least one is not submitted and none is submitted; &ldquo;all seven&rdquo; is the part of those with all seven not submitted. The 2026 figure is out of the {c26["n"]:,} colleges with any 2026 component to report. ED&rsquo;s own sheet divides the same {c26["missing"]:,} by all {total:,} listed colleges: {_pct1(c26["missing"], total)}%.</li>
         <li><b>The join.</b> By six-digit OPEID. {s["matched"]:,} of the {total:,} colleges have programs in the Scorecard data Truewise publishes.</li>
         <li><b>The fail rate.</b> Undergraduate programs only, as in the site&rsquo;s headline: graduates&rsquo; median earnings against a typical high-school graduate in the state. Programs without enough data for a verdict are left out of all three rates.</li>
-        <li><b>The adjustment.</b> For each sector and credential, the rate for colleges with nothing recorded as not submitted is applied to the other colleges&rsquo; programs and summed.</li>
+        <li><b>The adjustment.</b> For each sector and credential, the rate for colleges with nothing recorded as not submitted is applied to the other colleges&rsquo; programs and summed. Sector here is the college&rsquo;s type in College Scorecard; ED&rsquo;s list, which the counts by sector use, gives {s["other_type"]:,} of these {s["matched"]:,} colleges another type.</li>
       </ul></details>
       <ul class="srcs"><li>ED, <a href="{ED_PAGE}">GENERAL-26-49</a> and <a href="{DEC.url}">the spreadsheet</a></li>
         <li>College Scorecard, release {SCORECARD_RELEASE}</li>

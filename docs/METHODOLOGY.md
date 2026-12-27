@@ -16,7 +16,8 @@ files (most recent release, dated 2026-11-02), joined on the IPEDS **UNITID**:
 - **Institution file**, provides the earnings **thresholds** (`EARN_THR_STATE`,
   `EARN_THR_NAT`): the median earnings of a working adult (25–34) with only a
   high-school diploma, by state and nationally. These are institution-level (based on
-  the school's state), so they are joined onto each program.
+  the school's state), so they are joined onto each program. It also provides each college's
+  type (public, private nonprofit or private for-profit).
 
 ## The earnings-premium flag
 

@@ -157,7 +157,8 @@ def test_the_card_caption_puts_the_credential_first():
         assert bm.card_caption(credential).startswith(f"{credential} graduates, ")
 
 
-NOVEMBER_VC = "8fb9eecc624a86d29541199b382dc39fc88fd9dbd14c7571483509adc147e43b"
+# The 2 November 2026 release, with six colleges' types corrected on 27 December 2026.
+NOVEMBER_VC = "20a25416df49387e80b2f47a7e960ef25d444344198a1018c4ba55f97691c302"
 VC = ROOT / "published" / "value_check.parquet"
 
 

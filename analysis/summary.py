@@ -126,6 +126,9 @@ def main() -> None:
     student_rate = (students[0] / students[1]) if students and students[1] else None
 
     r4 = lambda x: round(x, 4) if x is not None else None  # noqa: E731
+    # The methodology prints these two to a tenth of a percent. At four decimals 10.452% is stored
+    # as 0.1045 and rounds again to 10.4%, so they are kept to six.
+    r6 = lambda x: round(x, 6) if x is not None else None  # noqa: E731
     summary = {
         "generated_from": "College Scorecard Field-of-Study + Institution (most recent)",
         "population": (
@@ -148,8 +151,8 @@ def main() -> None:
             "fail_rate": r4(cosm_f / cosm_d) if cosm_d else None,
         },
         # Robustness of the headline (see the comment above for the method).
-        "fail_rate_poststratified_all_programs": r4(poststrat_rate),
-        "fail_rate_weighted_by_graduates": r4(student_rate),
+        "fail_rate_poststratified_all_programs": r6(poststrat_rate),
+        "fail_rate_weighted_by_graduates": r6(student_rate),
         "reference": {
             "all_credentials": {
                 "programs_total": all_total,

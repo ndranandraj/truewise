@@ -64,6 +64,11 @@ FOS_REQUIRED = ["unitid", "cip_code", "credential_level", "earnings_median_1yr"]
 INST_FIELD_CANDIDATES: dict[str, list[str]] = {
     "unitid": ["UNITID"],
     "inst_name": ["INSTNM"],
+    # Public, private nonprofit or private for-profit, as a code. Where the institution file lists
+    # a college its type comes from here, not from the Field-of-Study file: in the 2026-11-02
+    # release that file gave six colleges another type (Grand Canyon University among them), and
+    # ED's FVT/GE list agreed with the institution file on all six.
+    "control": ["CONTROL"],
     "state": ["STABBR"],
     "city": ["CITY"],
     "enrollment": ["UGDS", "UG"],
