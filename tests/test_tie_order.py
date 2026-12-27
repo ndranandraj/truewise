@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import duckdb
@@ -36,7 +37,7 @@ PUBLISHED = ROOT / "published"
 RUNS = [("0", "1"), ("1", "1"), ("1", "4"), ("2", "8"), ("3", "8"), ("4", "2")]
 
 _RENDER = """
-import hashlib, json, pathlib, sys, tempfile
+import atexit, hashlib, json, pathlib, shutil, sys, tempfile
 import duckdb
 
 threads = sys.argv[1]
@@ -46,6 +47,9 @@ _connect = duckdb.connect
 def connect(*args, **kwargs):
     con = _connect(*args, **kwargs)
     con.execute(f"SET threads={threads}")
+    # DuckDB draws a progress bar on stdout for a query past two seconds, and one FVT/GE query leaves it
+    # without a line break, so on a busy machine the BUILD_DIR line below was glued to its end.
+    con.execute("SET enable_progress_bar=false")
     return con
 
 
@@ -59,6 +63,10 @@ from pipeline.config import ROOT
 
 published = ROOT / "published"
 out = pathlib.Path(tempfile.mkdtemp())
+# Removed when this process ends, however it ends. Each run writes about 21 MB here and there are six
+# runs per test: left in place, every local test run kept 126 MB in the system temp directory.
+atexit.register(shutil.rmtree, out, ignore_errors=True)
+print("BUILD_DIR", out)
 no_card = lambda *args, **kwargs: None
 bl.render_card = bse.render_card = bf.render_card = no_card
 bl.SITE = out
@@ -101,6 +109,10 @@ def test_builds_agree_across_thread_counts_and_hash_seeds():
         assert out.returncode == 0, out.stderr
         # The last line: the K-12 builder prints its own summary first.
         runs[(seed, threads)] = json.loads(out.stdout.splitlines()[-1])
+        built = [
+            ln.split(" ", 1)[1] for ln in out.stdout.splitlines() if ln.startswith("BUILD_DIR ")
+        ]
+        assert len(built) == 1 and not Path(built[0]).exists(), "a run left its build folder behind"
     first = runs[RUNS[0]]
     assert any("debt-does-not-pay-back" in name for name in first), "the debt list was not built"
     assert any("fastest-debt-payback" in name for name in first), "the payback list was not built"
@@ -123,10 +135,11 @@ def _vc(tmp_path, monkeypatch, rows) -> duckdb.DuckDBPyConnection:
     con.execute(
         """CREATE TABLE vc(unitid VARCHAR, inst_name VARCHAR, state VARCHAR, cip_code VARCHAR,
         cip_desc VARCHAR, credential_level VARCHAR, credential_desc VARCHAR, earnings DOUBLE,
-        debt_median DOUBLE, debt_payback_years DOUBLE, value_flag VARCHAR)"""
+        earnings_threshold_state DOUBLE, debt_median DOUBLE, debt_payback_years DOUBLE,
+        value_flag VARCHAR)"""
     )
     con.executemany(
-        "INSERT INTO vc VALUES (?, ?, ?, ?, ?, '3', 'Bachelor''s Degree', ?, 9000.0, ?, ?)",
+        "INSERT INTO vc VALUES (?, ?, ?, ?, ?, '3', 'Bachelor''s Degree', ?, ?, 9000.0, ?, ?)",
         [
             (
                 uid,
@@ -135,6 +148,8 @@ def _vc(tmp_path, monkeypatch, rows) -> duckdb.DuckDBPyConnection:
                 cips.setdefault(field, f"{len(cips):04d}"),
                 field,
                 earnings,
+                # The line that makes 9,000 of debt this many years of the yearly gain.
+                earnings - 9000.0 / (payback[0] if payback else 1.0),
                 payback[0] if payback else 1.0,
                 flag,
             )
@@ -218,8 +233,7 @@ def test_a_cut_clear_of_any_tie_still_holds(tmp_path, monkeypatch):
 def test_the_payback_list_keeps_a_tie_at_the_figure_it_shows(tmp_path, monkeypatch):
     # 23 fields show 0.5 years for the last two of 25 places on the June 2026 release. A hard limit left
     # 21 out for how their names sort, among them Registered Nursing (835 programs).
-    # debt_payback_years is rounded to one decimal per program, so a median can only fall between two
-    # programs, as Forestry's does here at 0.45. That is not a finer figure: it shows as 0.5 and ties.
+    # Forestry's median falls between two programs, at 0.45: it shows as 0.5, so it is part of the tie.
     fields = {
         "Zoology": [0.5] * 10,
         "art History": [0.5] * 10,
@@ -251,10 +265,17 @@ def test_the_committed_payback_list_leaves_out_no_field_at_the_figure_it_ends_on
     bl._views(view)
     bl.build_major_lists(view, {})
     eligible = view.sql(
-        f"""SELECT rtrim(cip_desc,'. ') AS field, round(median(debt_payback_years),1) AS pb, count(*)
+        f"""SELECT rtrim(cip_desc,'. ') AS field,
+               median(debt_median / (earnings - earnings_threshold_state)) AS pb, count(*)
         FROM pu WHERE credential_level='3' AND debt_payback_years IS NOT NULL
         GROUP BY field HAVING count(*) >= {bl.MIN_PROGRAMS}"""
     ).fetchall()
+    # Rounded here, once and without DuckDB: until December 2026 this test took the median of the
+    # rounded program figures, as the list did, so it could not see that four majors were wrong.
+    eligible = [
+        (field, float(Decimal(repr(pb)).quantize(Decimal("0.1"), ROUND_HALF_UP)), n)
+        for field, pb, n in eligible
+    ]
     # The rule, restated without SQL: the figure at the last of TOP_N places decides, and every field
     # at or below it is in, by figure and then name ignoring case.
     last_figure = sorted(pb for _, pb, _ in eligible)[bl.TOP_N - 1]
@@ -294,7 +315,8 @@ def test_a_state_list_settles_ties_by_name_ignoring_case_then_unitid(tmp_path, m
         "Southern University Law Center",
     ]
     assert (
-        "Schools with the same share are ordered by median earnings, then by name." in pages[slug]
+        "Colleges with the same share and the same median earnings are listed by name."
+        in pages[slug]
     )
     # The two Empire rows read the same in the CSV, so their links show the order.
     assert pages[slug].index("/college/school-101/") < pages[slug].index("/college/school-102/")

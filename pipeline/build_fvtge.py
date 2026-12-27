@@ -479,9 +479,14 @@ def render_page(s, h) -> str:
         big_color=OG_BAD,
         sub="At least one required 2024 or 2025 file not submitted, in ED's list.",
     )
-    page_head = head(title, desc, canonical, ld, og_image=f"/og/findings/{SLUG}.png").replace(
-        "</head>", '  <link rel="stylesheet" href="/article.css" />\n</head>', 1
-    )
+    page_head = head(
+        title,
+        desc,
+        canonical,
+        ld,
+        og_image=f"/og/findings/{SLUG}.png",
+        current={"/findings/": "true"},
+    ).replace("</head>", '  <link rel="stylesheet" href="/article.css" />\n</head>', 1)
 
     # Sectors. Foreign institutions are a location group in ED's list, not a sector, so they are
     # stated beside the chart rather than drawn as a fourth bar (review, 27 September).

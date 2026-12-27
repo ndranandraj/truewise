@@ -146,6 +146,9 @@ aside.rail .rail__h2 { margin-top: var(--sp-group); }
    On a phone card the label narrows to 8em of its own text before the count moves, so at normal
    size the count stays beside its label; at enlarged text it drops below it, still to the right. */
 .peers__n { white-space: nowrap; }
+/* The shared table style shows a link only on hover, and a phone has none: underlined, as on the
+   major and degree pages. */
+.peers table.t td a { text-decoration: underline; text-underline-offset: 0.16em; }
 .peers table.t.stack td { flex-wrap: wrap; }
 .peers table.t.stack td::before { flex: 1 1 8em; min-width: 0; }
 .peers table.t.stack td > .peers__n { margin-left: auto; }

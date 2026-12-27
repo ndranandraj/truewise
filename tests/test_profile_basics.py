@@ -632,3 +632,10 @@ def test_the_facts_stack_by_text_size_and_a_count_never_splits():
     assert re.search(r"\.basics__fig \{[^}]*overflow-wrap: anywhere", css)
     # The figure is modest: the section has no display-size number.
     assert "var(--t-sub)" in re.search(r"\.basics__fig \{[^}]*\}", css).group(0)
+
+
+def test_the_links_in_the_list_look_like_links_without_hovering():
+    """table.t hides its links until hover, so "Compare" read as plain text (27 December 2026)."""
+    css = (ROOT / "site" / "profile.css").read_text()
+    rule = css.split(".peers table.t td a {")[1].split("}")[0]
+    assert "text-decoration: underline" in rule
