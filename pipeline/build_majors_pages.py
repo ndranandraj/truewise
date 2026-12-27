@@ -298,7 +298,16 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
         big=lead_earn,
         sub=card_caption(head_row["credential"]),
     )
-    parts = [head(title, desc, canonical, ld, og_image=f"/og/majors/{slug}.png")]
+    parts = [
+        head(
+            title,
+            desc,
+            canonical,
+            ld,
+            og_image=f"/og/majors/{slug}.png",
+            current={"/majors/": "true"},
+        )
+    ]
     parts.append('  <main class="wrap pg">\n')
     parts.append(
         f'    <nav class="crumbs"><a href="/majors/">Majors</a> &rsaquo; {esc(plain)}</nav>\n'
@@ -429,7 +438,8 @@ def majors_index(by_family) -> str:
         "Browse college majors to see median earnings by degree level, the range across schools, "
         "and the job outlook. Built on public federal data."
     )
-    parts = [head(title, desc, canonical)]
+    # The header's Majors link opens this page (Prototype R), so it marks itself.
+    parts = [head(title, desc, canonical, current={"/majors/": "page"})]
     parts.append('  <main class="wrap pg">\n')
     parts.append('    <nav class="crumbs">Majors</nav>\n')
     parts.append("    <h1>What college majors pay</h1>\n")

@@ -39,6 +39,7 @@
       .cr-field:not(.cr-field--grow) { flex: 1 1 calc(50% - var(--s3)); }
     }
     .cr-count { color: var(--ink-soft); font-size: .9rem; margin: 6px 0 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .table-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); }
     .cr-table { width: 100%; border-collapse: collapse; font-size: var(--t-ui); }
     .cr-table th, .cr-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -143,18 +144,18 @@
         <span class="brand-tagline">Honest US education data</span>
       </div>
       <nav aria-label="Primary">
-        <a href="/careers/" aria-current="page">Careers</a>
+        <a href="/majors/" aria-current="true">Majors</a>
+        <a href="/findings/">Findings</a>
         <a href="/k12/">High schools</a>
-        <a href="/#data">Data</a>
         <a href="/methodology/">Methodology</a>
         <a href="/about/">About</a>
         <a class="nav-cta" href="/value-check/">Find a college</a>
         <details class="nav-toggle">
           <summary aria-label="Menu">&#9776;</summary>
           <div class="menu">
-            <a href="/careers/" aria-current="page">Careers</a>
+            <a href="/majors/" aria-current="true">Majors</a>
+            <a href="/findings/">Findings</a>
             <a href="/k12/">High schools</a>
-            <a href="/#data">Data</a>
             <a href="/methodology/">Methodology</a>
             <a href="/about/">About</a>
           </div>
@@ -287,7 +288,7 @@ window.addEventListener("resize", onResize);
   <main class="wrap" id="app">
     <div id="boot-fallback">
       <h1 style="font-size:var(--t-title);line-height:1.08;letter-spacing:-.03em;margin:36px 0 10px">What a major pays</h1>
-      <p style="color:var(--ink-soft);max-width:62ch;line-height:1.65">Median earnings by field of study from the U.S. Department of Education College Scorecard: what graduates of each major typically earn, the pay range across programs, the degree ladder from certificate to doctorate, and the federal job outlook.</p>
+      <p style="color:var(--ink-soft);max-width:62ch;line-height:1.65">Median earnings by field of study from the U.S. Department of Education College Scorecard: what graduates of each major typically earn at each degree level, and the pay range across programs. Each major has its own page, with its other degree levels and the federal job outlook.</p>
       <!-- The no-JavaScript core, written by pipeline/build_careers.py between the markers below.
            This page used to degrade to nothing: the table was built entirely in the browser from a
            785 KB JSON, so with scripting off a reader got a paragraph pointing at the methodology
@@ -329,13 +330,12 @@ window.addEventListener("resize", onResize);
           </tbody>
         </table></div>
         <!-- CAREERS_CORE_END -->
-      <noscript><p style="color:var(--ink-soft);max-width:62ch;line-height:1.65">Sorting, searching and the degree ladder need JavaScript. The table above is the full set of columns for the highest-earning combinations, every major links to its own page, and the complete dataset is on the <a href="/#data">data section</a> with the method on the <a href="/methodology/">methodology page</a>.</p></noscript>
+      <noscript><p style="color:var(--ink-soft);max-width:62ch;line-height:1.65">Sorting and searching need JavaScript. The table above has every column for the highest-earning combinations, and each row links to that major and degree&rsquo;s own page. <a href="/majors/">All majors</a> are on one page that works without JavaScript, and the complete dataset is on the <a href="/#data">data section</a> with the method on the <a href="/methodology/">methodology page</a>.</p></noscript>
     </div>
   </main>
   <button id="to-top" aria-label="Back to top" title="Back to top" style="position:fixed;right:20px;bottom:20px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:var(--t-sub);cursor:pointer;box-shadow:0 4px 14px rgba(12,21,18,.12);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;">↑</button>
 
   <script>
-  const DATA_VINTAGE = "U.S. Dept. of Education College Scorecard, most recent release (2026-11-02)";
   const app = document.getElementById("app");
   let FIELDS = null;
 
@@ -397,8 +397,9 @@ window.addEventListener("resize", onResize);
         </div>
         <p class="cr-count" id="count"></p>
         <!-- A reveal moves focus into the table, which a screen reader announces as a row rather
-             than as "25 more of 738". This says the rest. Polite so it does not interrupt. -->
-        <p class="cr-count" id="cr-live" role="status" aria-live="polite"></p>
+             than as "25 more of 738". This says the rest. Polite so it does not interrupt. For
+             screen readers only: shown, it printed the count line above a second time. -->
+        <p class="sr-only" id="cr-live" role="status" aria-live="polite"></p>
         <p class="cr-count cr-legend">Typical range is the middle half of schools (25th to 75th percentile of
           their median earnings); the dark mark is the median.</p>
         <div id="list"></div>

@@ -12,6 +12,7 @@ import duckdb
 
 import pipeline.build_careers as bc
 import pipeline.build_careers_demand as bcd
+from pipeline.config import ROOT
 
 
 def test_build_careers_aggregates_fields(tmp_path, monkeypatch):
@@ -106,3 +107,25 @@ def test_build_demand_lists_occupations_with_outlook():
     # The release travels with the data, so no page has to be told which BLS year it is showing.
     assert nursing["vintage"] == {"oews": "May 2025", "ep": "2025-35"}
     assert "2025-2035 outlook" in nursing["summary"]
+
+
+def test_the_page_without_javascript_does_not_claim_what_moved_to_the_major_pages():
+    """The degree levels and job outlook are on each major's static page since Careers stopped
+    drawing them, so nothing here may say they need JavaScript, and a reader without it is given
+    the page that lists every major."""
+    html = (ROOT / "site" / "careers" / "index.html").read_text()
+    noscript = html.split("<noscript>")[1].split("</noscript>")[0]
+    assert "Sorting and searching need JavaScript." in noscript
+    assert 'href="/majors/"' in noscript
+    assert "degree ladder" not in html
+
+
+def test_the_spoken_count_is_not_also_printed_under_the_visible_one():
+    """After a search the page said "4 major-and-degree combinations" twice: the line for screen
+    readers was styled like the visible one. Hidden by clipping, never display:none, which would
+    silence it."""
+    html = (ROOT / "site" / "careers" / "index.html").read_text()
+    assert '<p class="sr-only" id="cr-live" role="status" aria-live="polite"></p>' in html
+    rule = html.split(".sr-only {")[1].split("}")[0]
+    assert "clip: rect(0 0 0 0)" in rule and "position: absolute" in rule
+    assert "display: none" not in rule and "visibility: hidden" not in rule
