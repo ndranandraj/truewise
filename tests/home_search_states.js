@@ -35,7 +35,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The page as served, with the three suggestion scripts in order and no inline script for them.
 const tags = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*><\/script>/g)).map((m) => m[0]);
-const srcs = tags.map((t) => t.match(/src="([^"]+)"/)[1]);
+// A built page carries ?v=<content hash> on each (version_assets); the committed one does not.
+const srcs = tags.map((t) => t.match(/src="([^"?]+)(?:\?v=[0-9a-f]+)?"/)[1]);
 const order = ["/assets/college-search.js", "/components/search.js", "/assets/home-search.js"];
 check(order.every((s) => srcs.includes(s)), "the homepage loads the matcher, the combobox and the suggestions script");
 check(

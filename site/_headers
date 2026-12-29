@@ -39,17 +39,40 @@
 /embed/*
   ! X-Frame-Options
 
-# Stylesheet and icons: change rarely, safe to hold for an hour.
+# Fingerprinted stylesheets and scripts: an hour, then a returning reader sees the saved copy at once
+# while the browser checks for a newer one in the background (a browser that does not know
+# stale-while-revalidate simply checks, as before). The deploy stamps every reference with
+# ?v=<content hash> (pipeline/version_assets.py), so a changed file has a new address; the path match
+# ignores the query string.
+#
+# Never a year, never immutable. For about a minute after a deploy some requests still reach the
+# previous version, which answers the new address with the old file: 65 of the 267 visits that got the
+# new homepage in that minute on 28 December 2026. A copy kept for a year would leave those readers with an old file until it next
+# changed. The fonts below are different: a new face is a new file name, not a new query string.
 /styles.css
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /pg.css
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /article.css
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /profile.css
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /home.css
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/components.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/components/table.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/components/profile.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/components/search.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/assets/college-search.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/assets/home-search.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
+# Icons: change rarely.
 
 # Self-hosted fonts: immutable for a year. Safe because each filename pins the family, weight and
 # subset, so a different face is always a different URL. Replace the file name, never the bytes.

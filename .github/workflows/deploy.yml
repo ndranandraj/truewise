@@ -62,6 +62,9 @@ jobs:
           python -m pipeline.build_sitemap
           # Stamp styles.css with a content hash so a CSS change busts its own browser cache.
           python -m pipeline.version_assets
+          # Browsers keep these files (site/_headers), so each must be referenced with its current
+          # hash, or a reader can be shown an old one.
+          python -m pipeline.version_assets --check
 
       - name: Data-quality gate + tests (block deploy on failure)
         run: |
