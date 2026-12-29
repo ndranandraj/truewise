@@ -49,19 +49,32 @@ SEGMENTS = [
     ("lists", "/lists/"),
     ("findings", "/findings/"),
 ]
+# Families one folder below another family's pages: (sitemap name, parent folder). A page per major
+# and degree lives at /majors/<major>/<degree>/. It gets a file of its own, for the reason the
+# sitemap is split at all: so its indexation can be read without classifying thousands of URLs.
+NESTED = [("major-degrees", "majors")]
+FAMILIES = [name for name, _ in SEGMENTS] + [name for name, _ in NESTED]
 
 
 # lastmod (Prototype S, approved 22 November 2026): a date only where an honest one exists, never
 # the build date, which would tell a crawler that every page changed whenever any did.
-#   * Data pages (profiles, state pages, majors, lists): the later of the Scorecard release their
-#     figures come from and FAMILY_UPDATED for the family.
-#   * Findings: the FVT/GE finding's own UPDATED_ON; a finding without a dateline, the release.
+#   * Data pages (profiles, state pages, majors, major-and-degree pages, lists): the later of the
+#     Scorecard release their figures come from and FAMILY_UPDATED for the family.
+#   * Findings: the FVT/GE finding's own UPDATED_ON; a finding without a dateline, the later of the
+#     release and FAMILY_UPDATED["findings"].
 #   * Hand-written pages ("core"): none. The deploy checks out one commit, with no file history to
 #     date them from, and a guess would be worse than nothing.
 # FAMILY_UPDATED is moved BY HAND, to the day a change to the whole family's wording, figures or
 # presentation goes live (the rule the FVT/GE finding's UPDATED_ON follows). "" means the release
 # date alone. The build stops on a date in the future.
-FAMILY_UPDATED: dict[str, str] = {"college": "", "colleges": "", "majors": "", "lists": ""}
+FAMILY_UPDATED: dict[str, str] = {
+    "college": "2026-12-28",  # #26 and #27 (three new sections), #28 (titles and descriptions)
+    "colleges": "2026-12-28",  # #28
+    "majors": "2026-12-28",  # #28 (titles, descriptions and the sentence naming the credential)
+    "major-degrees": "2026-12-26",  # #23, the day these pages first went live
+    "lists": "2026-12-25",  # #25 (state lists) and #35 (the lowest-debt list)
+    "findings": "2026-12-24",  # #21 (November figures on the graduate-program finding)
+}
 
 
 def _iso(value: str) -> str:
@@ -89,8 +102,8 @@ def lastmods() -> dict[str, object]:
         if d > today:
             raise SystemExit(f"build_sitemap: {family} is dated {d}, after today")
         out[family] = d
-    fvtge = _iso(UPDATED_ON)
-    out["findings"] = lambda url: fvtge if url.endswith("/findings/fvtge-reporting/") else release
+    fvtge, undated = _iso(UPDATED_ON), out.get("findings", release)
+    out["findings"] = lambda url: fvtge if url.endswith("/findings/fvtge-reporting/") else undated
     return out
 
 
@@ -109,7 +122,7 @@ def _urlset(urls, when=None) -> str:
 
 def collect() -> dict[str, list[str]]:
     """URLs per page family, in the order a crawler should meet them."""
-    seg: dict[str, list[str]] = {name: [] for name, _ in SEGMENTS}
+    seg: dict[str, list[str]] = {name: [] for name in FAMILIES}
     seg["core"] = [
         f"{BASE}{p}" for p in STATIC if (SITE / p.strip("/") / "index.html").exists() or p == "/"
     ]
@@ -122,10 +135,20 @@ def collect() -> dict[str, list[str]]:
         for d in sorted(base.iterdir()):
             if d.is_dir() and (d / "index.html").exists():
                 seg[name].append(f"{BASE}{prefix}{d.name}/")
+    for name, parent in NESTED:
+        base = SITE / parent
+        if not base.is_dir():
+            continue
+        for d in sorted(base.iterdir()):
+            if not d.is_dir():
+                continue
+            for e in sorted(d.iterdir()):
+                if e.is_dir() and (e / "index.html").exists():
+                    seg[name].append(f"{BASE}/{parent}/{d.name}/{e.name}/")
     # A URL belongs to exactly one sitemap. /colleges/ is in core AND is a directory, so it would
     # otherwise appear twice and make the per-family counts in Search Console disagree with reality.
     seen = set()
-    for name, _ in SEGMENTS:
+    for name in FAMILIES:
         kept = []
         for u in seg[name]:
             if u not in seen:
@@ -144,12 +167,12 @@ def main() -> None:
     that question is answered by reading one screen instead of classifying thousands of URLs.
 
     lastmod only where an honest date exists (see FAMILY_UPDATED above): a build timestamp on every
-    URL would tell a crawler that 6,548 pages changed whenever any did.
+    URL would tell a crawler that every page changed whenever any did.
     """
     seg = collect()
     dates = lastmods()
     index_entries = []
-    for name, _ in SEGMENTS:
+    for name in FAMILIES:
         urls = seg[name]
         if not urls:
             continue
@@ -163,7 +186,7 @@ def main() -> None:
         + "\n</sitemapindex>\n"
     )
     total = sum(len(v) for v in seg.values())
-    parts = ", ".join(f"{n} {len(seg[n]):,}" for n, _ in SEGMENTS if seg[n])
+    parts = ", ".join(f"{n} {len(seg[n]):,}" for n in FAMILIES if seg[n])
     print(f"sitemap index: {total:,} urls across {len(index_entries)} files ({parts})")
 
 

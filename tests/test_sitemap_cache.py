@@ -1,10 +1,10 @@
-"""Dates in the sitemaps and a year's cache for fingerprinted files (Prototype S).
+"""Dates in the sitemaps and the cache for fingerprinted files (Prototype S).
 
 What these guard:
   * a lastmod that is not honest: the build date, or a date on a page with no source for one;
   * a family date in the future, or one that hides a newer data release;
-  * a year-cached file referenced without its current hash, which would serve an old file for a year;
-  * a year-long cache on a file that is not fingerprinted.
+  * a cached file referenced without its current hash, which could show a reader an old one;
+  * a year-long cache on anything but the fonts.
 """
 
 from __future__ import annotations
@@ -78,12 +78,18 @@ def test_a_family_date_moves_the_family_and_never_hides_a_newer_release(tmp_path
     later = (date.fromisoformat(RELEASE) + timedelta(days=30)).isoformat()
     earlier = (date.fromisoformat(RELEASE) - timedelta(days=30)).isoformat()
     monkeypatch.setattr(
-        bsm, "FAMILY_UPDATED", {"college": later, "colleges": earlier, "majors": "", "lists": ""}
+        bsm,
+        "FAMILY_UPDATED",
+        {"college": later, "colleges": earlier, "majors": "", "lists": "", "findings": later},
     )
     bsm.main()
     assert set(_dates(site, "college").values()) == {later}
     assert set(_dates(site, "colleges").values()) == {RELEASE}, "the release is later: it wins"
     assert set(_dates(site, "majors").values()) == {RELEASE}
+    # The findings date is for a finding without a dateline; the FVT/GE one keeps its own.
+    findings = _dates(site, "findings")
+    assert findings["https://truewise.dev/findings/stats-grad-exposure/"] == later
+    assert findings["https://truewise.dev/findings/fvtge-reporting/"] == bsm._iso(UPDATED_ON)
 
 
 def test_a_date_in_the_future_or_not_a_date_stops_the_build(monkeypatch):
@@ -96,8 +102,7 @@ def test_a_date_in_the_future_or_not_a_date_stops_the_build(monkeypatch):
         bsm.lastmods()
 
 
-def test_a_data_family_the_builder_does_not_name_still_carries_the_release(tmp_path, monkeypatch):
-    # The major-and-degree pages (#23) arrive as a family of their own; they are data pages too.
+def test_a_data_family_without_a_date_of_its_own_still_carries_the_release(tmp_path, monkeypatch):
     site = _site(tmp_path)
     monkeypatch.setattr(bsm, "SITE", site)
     monkeypatch.setattr(bsm, "FAMILY_UPDATED", {})
@@ -109,14 +114,13 @@ def test_a_data_family_the_builder_does_not_name_still_carries_the_release(tmp_p
 
 
 def test_the_committed_family_dates_are_valid():
-    families = set(getattr(bsm, "FAMILIES", [name for name, _ in bsm.SEGMENTS]))
-    for family, when in bsm.FAMILY_UPDATED.items():
-        assert family in families and family not in ("core", "findings"), family
-        if when:
-            assert bsm._iso(when) <= date.today().isoformat()
+    assert set(bsm.FAMILY_UPDATED) == set(bsm.FAMILIES) - {"core"}, "every family but core"
+    for when in filter(None, bsm.FAMILY_UPDATED.values()):
+        # The build machine runs on UTC, which is never behind the day a change went live here.
+        assert bsm._iso(when) <= date.today().isoformat()
 
 
-# --- Fingerprints and the year's cache ---------------------------------------------------------------
+# --- Fingerprints and the cache ---------------------------------------------------------------
 
 
 def test_scripts_are_stamped_like_stylesheets():
@@ -163,16 +167,22 @@ def _cache_rules() -> dict[str, str]:
     }
 
 
-def test_only_fingerprinted_files_are_kept_for_a_year():
+def test_fingerprinted_files_are_kept_an_hour_then_checked_in_the_background():
     rules = _cache_rules()
-    year = {p for p, cc in rules.items() if "immutable" in cc}
     for name in va.FINGERPRINTED:
-        assert rules.get("/" + name) == "public, max-age=31536000, immutable", name
-    # Fonts are named for their face and never change in place; everything else immutable must be
-    # fingerprinted, so a change always reaches readers.
-    assert year == {"/" + n for n in va.FINGERPRINTED} | {"/fonts/*"}
-    for pat in ("/college/*", "/majors/*", "/value-check/data/*"):
-        assert "immutable" not in rules[pat], f"{pat} changes in place and must not be kept a year"
+        assert rules.get("/" + name) == ("public, max-age=3600, stale-while-revalidate=2592000"), (
+            name
+        )
+
+
+def test_nothing_with_a_query_string_address_is_kept_for_a_year():
+    # For about a minute after a deploy the new ?v= address can still answer with the old file (28
+    # December 2026), so only a file whose own name changes may be kept for good: the fonts.
+    rules = _cache_rules()
+    assert {p for p, cc in rules.items() if "immutable" in cc} == {"/fonts/*"}
+    for pat, cc in rules.items():
+        age = int(re.search(r"max-age=(\d+)", cc).group(1))
+        assert pat == "/fonts/*" or age <= 86400, f"{pat} is kept for more than a day"
 
 
 def test_the_deploy_checks_the_stamps_after_stamping():

@@ -11,11 +11,10 @@ Runs at deploy, after all pages are generated, over the built site/ tree. It is 
 committed into the source HTML: the repo keeps the plain `styles.css` reference, and the deploy
 checkout is stamped in place before Wrangler uploads.
 
-Scripts are stamped the same way (Prototype S, November 2026), and every fingerprinted file is
-cached for a year, immutable, in site/_headers. That is only safe while every reference carries the
-file's current hash: an unstamped one would be served an old file for a year. `--check` reads the
-built site and fails on any reference to a fingerprinted file without its current hash; the deploy
-runs it after stamping.
+Scripts are stamped the same way (Prototype S, November 2026). site/_headers keeps every
+fingerprinted file for an hour and lets a browser show its saved copy while it checks for a newer
+one, so a reference without the file's current hash can show a reader an old file. `--check` reads
+the built site and fails on any such reference; the deploy runs it after stamping.
 
 Usage:
     python -m pipeline.version_assets
@@ -80,8 +79,8 @@ def stamp(html: str, ver: str) -> str:
 
 def stale_references(site=None) -> list[str]:
     """Every reference in the built site to a fingerprinted file that does not carry the file's
-    current hash ("page: name?v=old" or "page: name" for none). The year-long cache in _headers is
-    only safe when this is empty."""
+    current hash ("page: name?v=old" or "page: name" for none). Browsers keep these files
+    (site/_headers), so any such reference can show a reader an old one."""
     site = site or SITE
     versions = {n: v for n, v in ((n, sheet_hash(n, site)) for n in FINGERPRINTED) if v}
     bad = []
@@ -104,8 +103,8 @@ def main() -> None:
         bad = stale_references()
         if bad:
             raise SystemExit(
-                f"version_assets: {len(bad)} references to year-cached files without their current "
-                "hash (each would be served an old file for a year):\n  " + "\n  ".join(bad[:30])
+                f"version_assets: {len(bad)} references to cached files without their current "
+                "hash (each could show a reader an old file):\n  " + "\n  ".join(bad[:30])
             )
         print("version_assets: every reference to a fingerprinted file carries its current hash")
         return

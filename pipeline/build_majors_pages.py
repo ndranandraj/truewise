@@ -21,9 +21,11 @@ from pipeline import tokens_gen as tk
 from pipeline.build_careers import build_fields
 from pipeline.build_careers_demand import ep_years
 from pipeline.build_college_pages import BASE, BEACON, FOOTER, esc, head, money, slugify
+from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.cip_names import has_plain_name, plain_name, short_label, tidy_official
 from pipeline.config import PARQUET_DIR, ROOT
 from pipeline.og_images import card as render_card
+from pipeline.search_copy import fit
 
 SITE = ROOT / "site"
 
@@ -51,6 +53,11 @@ CRED_SHORT = {
     "First Professional Degree": "First prof",
     "Non-Credential Program (Preparatory Coursework/Teacher Certification)": "Non-credential",
 }
+
+
+def growth_text(g: float) -> str:
+    """Signed percent. The median can be -0.0, which formats as "-0%", so add 0.0 to normalise it."""
+    return f"{g + 0.0:+g}%"
 
 
 def _cred_short(cred: str) -> str:
@@ -245,6 +252,59 @@ def _schools_module(cip, plain, schools, slugs) -> str:
     return "".join(p)
 
 
+# How each credential reads in a sentence ("graduates with an associate's degree") and as a word
+# before "graduates" in a title. The short labels ("Undergrad cert", "First prof.") are table
+# labels: after "a" they printed "with a undergrad cert" on 28 pages until November 2026.
+CRED_PHRASE = {
+    "Bachelor's": ("a bachelor's degree", "bachelor's"),
+    "Master's": ("a master's degree", "master's"),
+    "Associate's": ("an associate's degree", "associate's"),
+    "Undergrad cert": ("an undergraduate certificate", "certificate"),
+    "Doctoral": ("a doctoral degree", "doctoral"),
+    "Grad cert": ("a graduate certificate", "graduate-certificate"),
+    "First prof.": ("a first professional degree", "professional-degree"),
+    "Post-bacc cert": ("a post-baccalaureate certificate", "post-baccalaureate"),
+}
+
+
+def cred_phrase(cred_short: str) -> tuple[str, str]:
+    """(sentence phrase, title word) for a credential; an unknown label stops the build rather
+    than print a guess."""
+    if cred_short not in CRED_PHRASE:
+        raise SystemExit(f"build_majors_pages: no wording for the credential {cred_short!r}")
+    return CRED_PHRASE[cred_short]
+
+
+def major_description(field: str, cred_short: str, earn: str) -> str:
+    """The figure with its credential, what it is and its horizon, within a search result.
+
+    The figure is the median of program medians (build_fields), so "at the median US program". No
+    program count: build_fields counts programs with a verdict, while the median takes in every
+    program with earnings, including those with no state line."""
+    phrase, word = cred_phrase(cred_short)
+    core = (
+        f"{field} graduates with {phrase} earned {earn} at the median US program, a few years "
+        "after finishing"
+    )
+    return fit(
+        f"{core}. By degree level, with the job outlook.",
+        f"{core}.",
+        f"{field}, {word}: graduates earned {earn} at the median US program, a few years after "
+        "finishing.",
+        f"{field}, {word} graduates: {earn} at the median US program, a few years after finishing.",
+        f"{field}, {word}: {earn}, the median across US programs, a few years after finishing.",
+    )
+
+
+def card_caption(credential: str) -> str:
+    """The share card's caption: the credential the figure belongs to, first.
+
+    Short enough to fit on the card's one line for every credential: a longer wording was cut with an
+    ellipsis on all 296 cards for a few hours on 25 December 2026. The card's top line already says
+    "median graduate earnings"."""
+    return f"{credential} graduates, a few years after finishing."
+
+
 def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
     canonical = f"{BASE}/majors/{slug}/"
     head_row = _headline(creds)
@@ -256,14 +316,12 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
     plain = plain_name(cip, name)
     official = tidy_official(name)
     show_official = has_plain_name(cip) and official.lower() != plain.lower()
-    # The figure and the year are what earn the click in a search result.
-    # Keep this near 60 characters so search results do not truncate it. The credential lives in
-    # the description and on the page; the figure and the year are what earn the click.
-    title = f"{short_label(cip, name)}: what graduates earn, {lead_earn} median (College Scorecard)"
-    desc = (
-        f"{plain} graduates typically earn about {lead_earn} ({lead_cred}). See median earnings by "
-        f"degree level, the range across schools, and the job outlook. From federal data."
-    )
+    # Search copy (Prototype P): the field, then the credential, then the figure, so a cut title
+    # loses the figure before the words that say whose figure it is.
+    phrase, word = cred_phrase(lead_cred)
+    field = short_label(cip, name)
+    title = f"{field}: {word} graduates earned a median {lead_earn}"
+    desc = major_description(field, lead_cred, lead_earn)
     ld = f"""  <script type="application/ld+json">
   {{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
     {{"@type":"ListItem","position":1,"name":"Majors","item":"{BASE}/majors/"}},
@@ -271,16 +329,28 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
   ]}}
   </script>
 """
-    # A share card carrying this field's real figure, so a posted link is not a generic card.
+    # A share card carrying this field's real figure, so a posted link is not a generic card. The
+    # caption names the credential first, so an ellipsis on a long field name never takes it
+    # (correction, December 2026: the card showed the figure with no credential, and on 49 of the 296
+    # cards it is not a bachelor's figure). Earnings, not "salary": that is what ED measures.
     og_path = SITE / "og" / "majors" / f"{slug}.png"
     render_card(
         og_path,
         "College major · median graduate earnings",
         short_label(cip, name),
         big=lead_earn,
-        sub="Median salary a few years after graduating, across US programs.",
+        sub=card_caption(head_row["credential"]),
     )
-    parts = [head(title, desc, canonical, ld, og_image=f"/og/majors/{slug}.png")]
+    parts = [
+        head(
+            title,
+            desc,
+            canonical,
+            ld,
+            og_image=f"/og/majors/{slug}.png",
+            current={"/majors/": "true"},
+        )
+    ]
     parts.append('  <main class="wrap pg">\n')
     parts.append(
         f'    <nav class="crumbs"><a href="/majors/">Majors</a> &rsaquo; {esc(plain)}</nav>\n'
@@ -291,13 +361,15 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
         idline += f' &middot; federal classification: <span class="offname">{esc(official)}</span>'
     parts.append(f'    <p class="idline">{idline}</p>\n')
     parts.append(
-        f'    <div class="verdict">{esc(plain)} graduates with a {esc(lead_cred.lower())} typically '
+        f'    <div class="verdict">{esc(plain)} graduates with {esc(phrase)} typically '
         f"earned about <b>{lead_earn}</b>, measured a few years after finishing (median across US "
         f"programs, College Scorecard).</div>\n"
     )
     parts.append(
-        f'    <div class="cta-row"><a class="btn" href="/careers/?field={esc(cip)}">'
-        "Explore this major &rarr;</a></div>\n"
+        # The button used to open this major in the Careers script's own view, which now forwards
+        # here. It opens the list of all majors instead; each degree below has its own page.
+        '    <div class="cta-row"><a class="btn" href="/careers/">Compare with other majors '
+        "&rarr;</a></div>\n"
     )
 
     # Degree ladder: a range chart (the visual) above the exact table (the detail).
@@ -308,6 +380,9 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
         '<th class="num">Typical range</th><th class="num">Schools</th>'
         '<th class="num">Clear the bar</th></tr></thead><tbody>\n'
     )
+    # Each degree level has its own page (build_major_degree_pages), built from these same rows.
+    from pipeline.degree_levels import degree_path
+
     for c in sorted(creds, key=lambda c: CRED_ORDER.get(c["credential"], 9)):
         rng = (
             f"{money(c['p25'])} to {money(c['p75'])}"
@@ -317,16 +392,26 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
         passp = "not assessed" if c.get("pass_pct") is None else f"{c['pass_pct']}%"
         # None is unknown; a real 0 is a count and prints as 0.
         nsch = "not reported" if c.get("schools") is None else c["schools"]
+        # A row with no level code (a hand-made one) has no page to link to.
+        deg = degree_path(slug, c.get("cred"))
+        cred_cell = esc(c["credential"])
+        if deg:
+            cred_cell = f'<a href="{deg}">{cred_cell}</a>'
         parts.append(
-            f"      <tr><td>{esc(c['credential'])}</td><td class='num'>{money(c['med'])}</td>"
+            f"      <tr><td>{cred_cell}</td><td class='num'>{money(c['med'])}</td>"
             f"<td class='num'>{rng}</td><td class='num'>{nsch}</td>"
             f"<td class='num'>{passp}</td></tr>\n"
         )
     parts.append("    </tbody></table></div>\n")
     parts.append(
+        # The federal earnings-premium test uses the high-school line for undergraduate programs
+        # only; the 2026 rule holds graduate programs to a bachelor's-holder line (correction,
+        # December 2026: this note called the column the federal test on graduate rows too).
         '    <p class="src">"Clear the bar" is the share of programs whose graduates out-earn a '
-        "typical high-school graduate (the federal earnings-premium test). Typical range is the "
-        "25th to 75th percentile of program medians.</p>\n"
+        "typical high-school graduate, the line the federal earnings-premium test uses for "
+        "undergraduate programs. The rule holds graduate programs to a bachelor&rsquo;s-holder line, "
+        "so on a graduate degree&rsquo;s row this is Truewise&rsquo;s comparison, not the federal "
+        "test. Typical range is the 25th to 75th percentile of program medians.</p>\n"
     )
 
     # BLS demand / outlook (from any credential row that carries it).
@@ -335,7 +420,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
         g = demand.get("growth_pct")
         opn = demand.get("annual_openings")
         # BLS unknowns read "not published", the site rule for BLS figures.
-        gtxt = "not published" if g is None else f"{g:+g}%"
+        gtxt = "not published" if g is None else growth_text(g)
         otxt = "not published" if opn is None else f"{int(round(opn)):,}"
         # The projection years come from the data (see build_careers_demand), not from this file.
         ep_start, ep_end = ep_years(demand["vintage"]["ep"])
@@ -353,7 +438,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
             )
             for o in occ:
                 w = money(o.get("wage"))
-                gr = "not published" if o.get("growth") is None else f"{o['growth']:+g}%"
+                gr = "not published" if o.get("growth") is None else growth_text(o["growth"])
                 op = (
                     "not published"
                     if o.get("openings") is None
@@ -376,7 +461,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
 
     parts.append(
         '    <p class="src">Earnings source: U.S. Department of Education College Scorecard '
-        "(release 2026-06-10), median earnings of graduates measured up to four years after "
+        f"(release {SCORECARD_RELEASE}), median earnings of graduates measured up to four years after "
         "completing. Figures describe past graduates and are never a promise. Method: "
         '<a href="/methodology/">methodology</a>. '
         '<a href="https://github.com/ndranandraj/truewise/issues/new?labels=correction&title=Correction">'
@@ -396,7 +481,8 @@ def majors_index(by_family) -> str:
         "Browse college majors to see median earnings by degree level, the range across schools, "
         "and the job outlook. Built on public federal data."
     )
-    parts = [head(title, desc, canonical)]
+    # The header's Majors link opens this page (Prototype R), so it marks itself.
+    parts = [head(title, desc, canonical, current={"/majors/": "page"})]
     parts.append('  <main class="wrap pg">\n')
     parts.append('    <nav class="crumbs">Majors</nav>\n')
     parts.append("    <h1>What college majors pay</h1>\n")
