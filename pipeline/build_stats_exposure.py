@@ -139,7 +139,16 @@ def render_page(s) -> str:
         big_color=OG_BAD,
         sub="Graduate programs below one national bachelor's line. Likely an overestimate.",
     )
-    p = [head(title, desc, canonical, ld, og_image="/og/findings/stats-grad-exposure.png")]
+    p = [
+        head(
+            title,
+            desc,
+            canonical,
+            ld,
+            og_image="/og/findings/stats-grad-exposure.png",
+            current={"/findings/": "true"},
+        )
+    ]
     p.append('  <main class="wrap pg">\n')
     p.append(
         '    <nav class="crumbs"><a href="/findings/">Findings</a> &rsaquo; STATS graduate-program exposure</nav>\n'
@@ -291,7 +300,8 @@ def render_index() -> str:
         "Truewise findings: each a reproducible number from public federal education data, with the "
         "method and the dataset behind it."
     )
-    p = [head(title, desc, canonical)]
+    # The header's Findings link opens this page (Prototype R), so it marks itself.
+    p = [head(title, desc, canonical, current={"/findings/": "page"})]
     p.append('  <main class="wrap pg">\n')
     p.append('    <nav class="crumbs">Findings</nav>\n')
     p.append("    <h1>Findings</h1>\n")

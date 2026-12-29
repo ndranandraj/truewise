@@ -234,6 +234,10 @@ table.t a:hover { color: var(--brand); text-decoration: underline; }
    declares both. 11px of padding on a 15px step at line-height 1.5 is a 46px target,
    past the 44px floor the phone pass asked for. */
 .dl-note { color: var(--ink-faint); font-size: var(--t-fine); }
+/* A state list's line on how to read its order: beside the table, never in the small print. */
+.ln-tie { font-size: var(--t-ui); line-height: 1.5; color: var(--ink); background: var(--bg-alt); border-left: 3px solid var(--caution); padding: 10px 14px; border-radius: 0 var(--r-sm) var(--r-sm) 0; max-width: 66ch; margin: 0 0 18px; }
+/* The count leads; the percentage it gives is quieter beside it. */
+.ln-pct { color: var(--ink-soft); }
 .upd { border-left: 3px solid var(--line); padding: 2px 0 2px 16px; margin: 20px 0; }
 .upd h2.sec { margin: 4px 0 6px; font-size: var(--t-sub); }
 .upd-meta { color: var(--ink-soft); font-size: var(--t-ui); max-width: var(--measure); line-height: 1.55; margin: 4px 0; overflow-wrap: anywhere; }
@@ -314,10 +318,28 @@ def sectnav_script() -> str:
     return f"<script>{SECTNAV_JS}</script>"
 
 
-def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
+def mark_section(html: str, current: dict[str, str]) -> str:
+    """aria-current on the header's links to the page's own section, in the bar and in the menu:
+    "page" on the section's own page, "true" on a page inside it (the K-12 subpages' convention).
+    The build stops if a link is not there twice, so a renamed link cannot drop the mark silently."""
+    start = html.index('<header class="site-header">')
+    end = html.index("</header>", start)
+    header = html[start:end]
+    for href, value in current.items():
+        header, n = re.subn(
+            rf'(<a href="{re.escape(href)}")>', rf'\1 aria-current="{value}">', header
+        )
+        if n != 2:
+            raise SystemExit(f"mark_section: {href} appears {n} times in the header, not 2")
+    return html[:start] + header + html[end:]
+
+
+def head(title, desc, canonical, extra_ld="", og_image="/og.png", current=None) -> str:
+    """The page head and the site header. `current` marks the header links to the page's own section
+    (see mark_section): the Majors and Findings indexes, and every page inside those two sections."""
     ensure_pg_css()
     og = f"{BASE}{og_image}" if og_image.startswith("/") else og_image
-    return f"""<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -349,18 +371,18 @@ def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
         <span class="brand-tagline">Honest US education data</span>
       </div>
       <nav aria-label="Primary">
-        <a href="/careers/">Careers</a>
+        <a href="/majors/">Majors</a>
+        <a href="/findings/">Findings</a>
         <a href="/k12/">High schools</a>
-        <a href="/#data">Data</a>
         <a href="/methodology/">Methodology</a>
         <a href="/about/">About</a>
         <a class="nav-cta" href="/value-check/">Find a college</a>
         <details class="nav-toggle">
           <summary aria-label="Menu">&#9776;</summary>
           <div class="menu">
-            <a href="/careers/">Careers</a>
+            <a href="/majors/">Majors</a>
+            <a href="/findings/">Findings</a>
             <a href="/k12/">High schools</a>
-            <a href="/#data">Data</a>
             <a href="/methodology/">Methodology</a>
             <a href="/about/">About</a>
           </div>
@@ -371,6 +393,7 @@ def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
   </header>
   <span id="main" tabindex="-1"></span>
 """
+    return mark_section(page, current) if current else page
 
 
 # The one footer. Every generated page uses this constant and every hand-written page carries the
@@ -675,6 +698,45 @@ def main() -> None:
         else set()
     )
 
+    # About the college and Colleges to compare (pipeline/profile_basics.py). Read from the same
+    # institutions file the model above read, so a profile and Compare cannot disagree. Each
+    # college's list repeats the other colleges' own headline counts, so those are taken first.
+    from pipeline import build_site as _model
+    from pipeline import profile_basics as pb
+    from pipeline import profile_layout as pl
+    from pipeline.build_canonical_profiles import SCORECARD_RELEASE
+
+    basics_path = _model.PARQUET_DIR / "institutions.parquet"
+    basics = pb.load(con, basics_path) if basics_path.exists() else None
+    years = peer_index = None
+    if basics is not None:
+        years = pb.years_for(SCORECARD_RELEASE)
+        peers = []
+        for u, s in qualified.items():
+            b = basics.get(u)
+            ug = pl.counts([r for r in profiles.get(u, ({}, []))[1] if not r.get("grad")])
+            peers.append(
+                pb.Peer(
+                    u,
+                    s["name"],
+                    slugs[u],
+                    s["state"],
+                    s.get("control"),
+                    b.degree if b else None,
+                    b.enrollment if b else None,
+                    ug["pass"],
+                    ug["decided"],
+                )
+            )
+        peer_index = pb.PeerIndex(peers)
+
+    # The same programs at other colleges in the state, for profiles with no undergraduate verdict
+    # (pipeline/same_programs.py). Read from the same program file as the profiles.
+    from pipeline import same_programs as sp
+
+    same_path = _model.PARQUET_DIR / "value_check.parquet"
+    same = sp.load(con, same_path) if same_path.exists() else {}
+
     col_dir = SITE / "college"
     col_dir.mkdir(parents=True, exist_ok=True)
     partial: dict = {}  # profiles that get programs.csv
@@ -699,6 +761,23 @@ def main() -> None:
         slug = slugs[u]
         rows = profiles.get(u, ({}, []))[1]
         meta = metas[u]
+        about = compare = ""
+        if basics is not None:
+            about = pb.about_section(basics.get(u), years, SCORECARD_RELEASE)
+            compare = pb.compare_section(u, peer_index, years)
+        elsewhere = ""
+        ctx = same.get(u)
+        if ctx is not None:
+            # The section and the summary read the same rows: it is served only where the summary
+            # has no undergraduate verdict, and both name the same state.
+            if pl.counts([r for r in rows if not r.get("grad")])["decided"] or (
+                ctx.state != meta["state"]
+            ):
+                raise SystemExit(
+                    f"same_programs: {u} disagrees with its profile (state {ctx.state} vs "
+                    f"{meta['state']}, or an undergraduate verdict on the page)"
+                )
+            elsewhere = sp.section(ctx)
         html, tail_json = canonical_page(
             meta,
             rows,
@@ -706,6 +785,9 @@ def main() -> None:
             s.get("threshold"),
             LIVE_STATIC_ROWS,
             s.get("net_price"),
+            about,
+            compare,
+            elsewhere,
             description=descriptions[u],
         )
         d = col_dir / slug

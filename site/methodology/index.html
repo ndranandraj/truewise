@@ -52,18 +52,18 @@
         <span class="brand-tagline">Honest US education data</span>
       </div>
       <nav aria-label="Primary">
-        <a href="/careers/">Careers</a>
+        <a href="/majors/">Majors</a>
+        <a href="/findings/">Findings</a>
         <a href="/k12/">High schools</a>
-        <a href="/#data">Data</a>
         <a href="/methodology/" aria-current="page">Methodology</a>
         <a href="/about/">About</a>
         <a class="nav-cta" href="/value-check/">Find a college</a>
         <details class="nav-toggle">
           <summary aria-label="Menu">&#9776;</summary>
           <div class="menu">
-            <a href="/careers/">Careers</a>
+            <a href="/majors/">Majors</a>
+            <a href="/findings/">Findings</a>
             <a href="/k12/">High schools</a>
-            <a href="/#data">Data</a>
             <a href="/methodology/" aria-current="page">Methodology</a>
             <a href="/about/">About</a>
           </div>
@@ -196,14 +196,15 @@ window.addEventListener("resize", onResize);
   <main class="wrap doc has-rail">
     <aside class="rail" aria-label="On this page"><div class="rail__inner"><h2>On this page</h2><ul><li><a href="#sources">Sources</a></li><li><a href="#the-earnings-premium-test-value-check">The earnings-premium test (Value Check)</a></li><li><a href="#the-headline-number-in-full">The headline number, in full</a></li><li><a href="#principles">Principles</a></li><li><a href="#why-do-other-studies-say-1-in-4">Why do other studies say 1 in 4?</a></li><li><a href="#cite-this">Cite this</a></li><li><a href="#the-other-modules-in-brief">The other modules, in brief</a></li><li><a href="#known-limitations">Known limitations</a></li></ul></div></aside>
     <h1>Methodology</h1>
-    <p class="updated">How every number on Truewise is computed. Last updated 2026-12-23. Data vintages: College
+    <p class="updated">How every number on Truewise is computed. Last updated 2026-12-27. Data vintages: College
       Scorecard release 2026-11-02; BLS OEWS May 2025 + Employment Projections 2025-35; CRDC 2023-24.</p>
 
     <h2 id="sources">Sources</h2>
     <p>Everything comes from public U.S. federal data. College outcomes use two College Scorecard bulk files
       (most recent release, 2026-11-02), joined on the IPEDS <span class="mono">UNITID</span>: the
       <b>Field-of-Study file</b> (per program: median earnings after completion, median debt) and the
-      <b>Institution file</b> (the state and national high-school-graduate earnings thresholds). Careers demand
+      <b>Institution file</b> (the state and national high-school-graduate earnings thresholds, and whether a
+      college is public, private nonprofit or private for-profit). Careers demand
       adds the <b>NCES CIP-to-SOC crosswalk</b>, <b>BLS OEWS</b> wages, and <b>BLS Employment Projections</b>.
       High-school data comes from the <b>Civil Rights Data Collection (CRDC)</b>.</p>
 
@@ -249,7 +250,8 @@ window.addEventListener("resize", onResize);
         measured in 2022 and 2023, and they and the high-school lines are all stated in 2024 dollars. The
         years come from ED's data dictionary, and a data update stops if they differ.</li>
       <li><b>Cosmetology.</b> Among undergraduate cosmetology programs (CIP 12.04), <b>96%</b> fall short
-        (943 of 985 with data).</li>
+        (943 of 985 with data). The federal rule holds programs for tipped jobs, cosmetology among them, out of
+        its first rounds.</li>
       <li><b>Correction, September 2026.</b> This page previously said 1 in 11 (5,396 of 60,202). That count
         treated every campus row as a separate program, so programs shared across campuses were counted
         several times, and it included graduate programs judged against the high-school line. The per-campus
@@ -275,7 +277,7 @@ window.addEventListener("resize", onResize);
       bachelor's degrees are about 59% suppressed and fall short at 3.6%. Reported programs have a median of 34
       graduates; suppressed ones have 4.</p>
     <p>Assuming every suppressed program falls short at the rate observed in its own credential-and-sector group,
-      and re-estimating across all programs, the rate becomes <b>10.4%</b>, against the <b>9.2%</b> we
+      and re-estimating across all programs, the rate becomes <b>10.5%</b>, against the <b>9.2%</b> we
       publish. So the reported programs likely understate the true share, because the programs ED suppresses
       are disproportionately certificates, which fall short most often. This adjustment only accounts for
       credential and sector mix; it cannot tell whether suppressed programs differ from reported ones within

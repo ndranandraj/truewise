@@ -83,6 +83,55 @@ def test_no_verdict_school_is_truthful_not_blank():
         assert f'data-label="{cell}">0<' not in html
 
 
+def _box(rows):
+    html, _ = canonical_page(META, rows, "example-university", 36498, DEFAULT_THRESHOLD)
+    return " ".join(html.split('class="kf__qual">')[1].split("</p>")[0].split())
+
+
+def test_a_college_with_no_verdict_describes_all_its_programs_not_the_others():
+    """621 profiles read "Of all 4 have no earnings published", or "The other one has" where the
+    college lists a single program (found 27 December 2026)."""
+    nobench = {**_rows(0, 1)[0], "verdict": "nobench", "earnings": 41000}
+    nothing = {**_rows(0, 1)[0], "verdict": "none"}
+    assert "assessed.</b> All 4 have no earnings published." in _box(_rows(0, 4))
+    assert "assessed.</b> It has no earnings published." in _box(_rows(0, 1))
+    assert "assessed.</b> It has earnings but no state benchmark." in _box([nobench])
+    assert (
+        "assessed.</b> Of all 3: 2 with no earnings published and 1 with nothing reported."
+        in _box([*_rows(0, 2), nothing])
+    )
+    # A college with verdicts still speaks of the others.
+    assert "The other 2 have no earnings published." in _box(_rows(3, 2))
+    assert "The other one has no earnings published." in _box(_rows(3, 1))
+
+
+def test_a_college_with_one_program_is_described_in_the_singular():
+    """336 profiles read "1 of Houston Barber School's 1 programs" or "ED lists 1 programs"
+    (found 27 December 2026)."""
+
+    def lead(rows):
+        html, _ = canonical_page(META, rows, "example-university", 36498, DEFAULT_THRESHOLD)
+        box = html.split("No earnings verdict")[1].split('class="kf__qual">')[0]
+        return " ".join(box.split())
+
+    name = META["name"]
+    one = _rows(0, 1)[0]
+    assert (
+        f"ED reports {name}&rsquo;s one program, but publishes no graduate earnings for it, so it "
+        "cannot be compared with the high-school line." in lead([one])
+    )
+    assert (
+        f"ED publishes graduate earnings for {name}&rsquo;s one program, but there is no state "
+        "high-school benchmark" in lead([{**one, "verdict": "nobench", "earnings": 41000}])
+    )
+    assert (
+        f"ED lists one program for {name} but reports no graduate counts, earnings or debt for it."
+        in lead([{**one, "verdict": "none"}])
+    )
+    # More than one keeps the counts.
+    assert f"ED reports 4 of {name}&rsquo;s 4 programs, but publishes" in lead(_rows(0, 4))
+
+
 def test_zero_completers_is_a_real_count_but_suppressed_earnings_are_not():
     """The data distinguishes completers_count = 0 (a genuine zero) from NULL (missing). A real 0
     renders as 0; a suppressed earnings value renders as "not published". This is the unknown != 0

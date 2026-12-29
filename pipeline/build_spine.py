@@ -164,6 +164,16 @@ def main() -> None:
             -- a 0 fall through to the sibling column, and yields NULL when both are unusable, so
             -- the page says "not reported" instead of inventing a devastating statistic.
             COALESCE(NULLIF({_num(inst, "completion_4yr")}, 0), NULLIF({_num(inst, "completion_l4")}, 0)) AS completion_rate,
+            -- The cohort and the kind of rate follow the same choice as the rate above, so the
+            -- three always describe the same students. A school reports one rate or the other.
+            CAST(CASE WHEN NULLIF({_num(inst, "completion_4yr")}, 0) IS NOT NULL
+                          THEN {_num(inst, "completion_cohort_4yr")}
+                      WHEN NULLIF({_num(inst, "completion_l4")}, 0) IS NOT NULL
+                          THEN {_num(inst, "completion_cohort_l4")} END AS INTEGER) AS completion_cohort,
+            CASE WHEN NULLIF({_num(inst, "completion_4yr")}, 0) IS NOT NULL THEN 'four_year'
+                 WHEN NULLIF({_num(inst, "completion_l4")}, 0) IS NOT NULL THEN 'less_than_four_year'
+                 END AS completion_basis,
+            CAST({_num(inst, "predominant_degree")} AS INTEGER) AS predominant_degree,
             {_net_price(icols, "")}                       AS net_price_avg,
             {_net_price(icols, "1")}                      AS net_price_0_30k,
             {_net_price(icols, "2")}                      AS net_price_30_48k,
@@ -195,12 +205,21 @@ def main() -> None:
                 {_num(fos, "debt_median")}           AS debt_median
             FROM fos_raw
         )
+        , kind AS (
+            -- The type as ED's institution file gives it, in the words the Field-of-Study file
+            -- uses. A college it does not list, or a code it does not define, keeps the latter's.
+            SELECT {_txt(inst, "unitid")} AS unitid,
+                   CASE {_txt(inst, "control")} WHEN '1' THEN 'Public'
+                        WHEN '2' THEN 'Private, nonprofit'
+                        WHEN '3' THEN 'Private, for-profit' END AS inst_control
+            FROM inst_raw
+        )
         SELECT
-            p.*,
+            p.* REPLACE (COALESCE(k.inst_control, p.control) AS control),
             i.state                        AS state,
             i.earnings_threshold_state     AS earnings_threshold_state,
             i.earnings_threshold_national  AS earnings_threshold_national
-        FROM p LEFT JOIN institutions i USING (unitid)
+        FROM p LEFT JOIN institutions i USING (unitid) LEFT JOIN kind k USING (unitid)
         """
     )
 
