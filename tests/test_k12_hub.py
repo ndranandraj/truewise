@@ -21,10 +21,11 @@ def _text(html: str) -> str:
 
 
 def test_hub_figures_match_the_published_data():
-    total, none3 = duckdb.sql(
+    # fetchall, not fetchone: DuckDB 2 (GitHub and the deploy) dropped fetchone on a relation.
+    [(total, none3)] = duckdb.sql(
         "SELECT count(*), count(*) FILTER (WHERE offers_ap = false AND offers_calc = false "
         f"AND offers_physics = false) {SEARCHABLE}"
-    ).fetchone()
+    ).fetchall()
     text = _text(HUB)
     assert f"any of {total:,} US public high schools" in text
     assert f"About 1 in 4 public high schools ({none3:,} of {total:,})" in text
