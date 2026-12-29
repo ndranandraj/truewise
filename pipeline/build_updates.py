@@ -101,6 +101,26 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "College pages counted some non-credential programs as undergraduate",
+        "body": (
+            "Each college page leads with how many of its undergraduate programs have graduates "
+            "earning more than a typical high-school graduate. From 30 September to 24 December "
+            "2026 that count included non-credential programs, such as teacher certification and "
+            "preparatory coursework, which ED lists apart from certificates and degrees. The "
+            "site-wide headline never counted them. On 95 college pages at least one of those "
+            "programs had a verdict. Counted correctly, the share was different on 57 of them: "
+            "Salina Area Technical College read 1 of 2 and should have read 1 of 1. On 37 the counts were "
+            "too high but the share was the same. On the last one, "
+            "Alliant International University-San Diego, every program counted was non-credential, so "
+            "the page should have led with its graduate programs instead. ED's November 2026 file, "
+            "which the site has used since 24 December, lists no non-credential programs, so no page "
+            "shows this error now. The rule behind the count is corrected too, so it will not come back "
+            "if a later release lists them."
+        ),
+        "link": "/methodology/#the-headline-number-in-full",
+    },
+    {
+        "date": "December 2026",
         "title": "Six colleges were shown with the wrong type",
         "body": (
             "Grand Canyon University, Waldorf University and the Valley College campuses in Beckley, "

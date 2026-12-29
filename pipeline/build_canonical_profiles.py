@@ -38,6 +38,7 @@ from pipeline.build_profile_pilot import (
     _island_json,
     _rows_for,
     _static_row,
+    for_page,
 )
 from pipeline.config import ROOT
 
@@ -183,10 +184,10 @@ def canonical_page(
     static_rows = rows[:threshold]
     tail = rows[threshold:]
     body_rows = "".join(_static_row(r) for r in static_rows)
-    tail_json = _island_json({"programs": tail}) if tail else None
+    tail_json = _island_json({"programs": for_page(tail)}) if tail else None
     island = _island_json(
         {
-            "rows": static_rows,
+            "rows": for_page(static_rows),
             "coverage": {"measured": decided, "total": total},
             "caption": caption,
         }

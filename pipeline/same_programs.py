@@ -50,8 +50,6 @@ CREDENTIALS = {"1": "certificate", "2": "associate&rsquo;s", "3": "bachelor&rsqu
 # Cosmetology: the federal rule holds programs for tipped jobs out of its first rounds. The note is
 # on 12.04 only, as on the homepage and the major pages; the rule's other codes are not transcribed.
 TIPPED_CIP4 = frozenset({"1204"})
-GRAD_LEVELS = ("4", "5", "6", "7", "8")
-_GRAD = ", ".join(f"'{lvl}'" for lvl in GRAD_LEVELS)
 _UG = ", ".join(f"'{lvl}'" for lvl in UNDERGRAD_LEVELS)
 
 
@@ -117,7 +115,7 @@ def load(con, vc_path: Path | str) -> dict[str, Context]:
             SELECT sp_unitid AS unitid, min(sp_grp) AS grp, min(state) AS st
             FROM sp_p GROUP BY 1
             HAVING min(state) IS NOT NULL
-               AND count(*) FILTER (WHERE coalesce(credential_level, '') NOT IN ({_GRAD})
+               AND count(*) FILTER (WHERE credential_level IN ({_UG})
                                     AND (earnings IS NOT NULL
                                          OR value_flag != 'insufficient_data')) = 0"""
     )

@@ -40,11 +40,13 @@ def _cores(meta: dict, rows: list[dict]) -> list[str]:
         if located
         else "a typical high-school graduate"
     )
-    ug = pl.counts([r for r in rows if not r.get("grad")])
+    # The rows the summary box counts (never the non-credential ones), so the two agree.
+    scope, undergraduate = pl.headline_rows(rows)
+    lead_c = pl.counts(scope)
     c = pl.counts(rows)
     total = c["total"]
-    if ug["decided"]:
-        p, d = ug["pass"], ug["decided"]
+    if undergraduate:
+        p, d = lead_c["pass"], lead_c["decided"]
         progs = n_of(d, "assessed undergraduate program")
         lead = f"{p:,} of {progs} {agree(p, d, 'has', 'have')} "
         hs = f"the {state_label(st)} high-school line" if located else "the high-school line"
@@ -53,9 +55,9 @@ def _cores(meta: dict, rows: list[dict]) -> list[str]:
             lead + f"graduates above {hs}.",
             f"{p:,} of {progs} {agree(p, d, 'is', 'are')} above {hs}.",
         ]
-    if c["decided"]:
-        # No undergraduate verdict, so every verdict here is a graduate program's.
-        p, d = c["pass"], c["decided"]
+    if lead_c["decided"]:
+        # No undergraduate verdict, so every verdict counted is a graduate program's.
+        p, d = lead_c["pass"], lead_c["decided"]
         progs = n_of(d, "assessed graduate program")
         lead = f"{p:,} of {progs} {agree(p, d, 'has', 'have')} "
         hs = f"the {state_label(st)} high-school line" if located else "the high-school line"

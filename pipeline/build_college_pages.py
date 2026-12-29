@@ -454,9 +454,10 @@ def render_og_card(s, slug, rows=None) -> None:
     passed, fail = s["n_pass"], s["n_fail"]
     kind = "Programs"
     if rows is not None:
-        ug = [r for r in rows if not r.get("grad")]
-        if any(r["verdict"] in ("pass", "fail") for r in ug):
-            rows, kind = ug, "Undergraduate programs"
+        from pipeline import profile_layout as _pl
+
+        scope, scoped = _pl.headline_rows(rows)
+        rows, kind = scope, ("Undergraduate programs" if scoped else "Programs")
         passed = sum(1 for r in rows if r["verdict"] == "pass")
         fail = sum(1 for r in rows if r["verdict"] == "fail")
     decided = passed + fail
@@ -732,7 +733,7 @@ def main() -> None:
         peers = []
         for u, s in qualified.items():
             b = basics.get(u)
-            ug = pl.counts([r for r in profiles.get(u, ({}, []))[1] if not r.get("grad")])
+            ug = pl.counts(pl.undergrad(profiles.get(u, ({}, []))[1]))
             peers.append(
                 pb.Peer(
                     u,
@@ -788,9 +789,7 @@ def main() -> None:
         if ctx is not None:
             # The section and the summary read the same rows: it is served only where the summary
             # has no undergraduate verdict, and both name the same state.
-            if pl.counts([r for r in rows if not r.get("grad")])["decided"] or (
-                ctx.state != meta["state"]
-            ):
+            if pl.counts(pl.undergrad(rows))["decided"] or (ctx.state != meta["state"]):
                 raise SystemExit(
                     f"same_programs: {u} disagrees with its profile (state {ctx.state} vs "
                     f"{meta['state']}, or an undergraduate verdict on the page)"
