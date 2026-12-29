@@ -75,6 +75,12 @@ what identifies a row is UNITID, OPEID6, CIP code and credential level.
 - CIP↔SOC crosswalk (major → occupation): https://nces.ed.gov/ipeds/cipcode/ (crosswalk),
   used to link Scorecard majors to BLS occupations.
 
+## Federal earnings-test lines
+- PEER Center: https://www.peer-center.org/research/acs-earnings-thresholds . The line the federal earnings
+  test would hold each kind of program to, by state and two-digit field, in 2024 dollars, from the ACS
+  2019-2023 microdata (CC BY 4.0). Kept unchanged in `pipeline/sources/`, read by `pipeline/grad_lines.py`.
+  ED has not published its own lines.
+
 ## Geography / demographics
 - Census ACS: https://www.census.gov/programs-surveys/acs/data.html  (API:
   https://www.census.gov/data/developers/data-sets/acs-5year.html). Pull only needed

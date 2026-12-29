@@ -101,6 +101,22 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "Graduate-program finding: 472 programs below their federal line, not 1,760 to 3,515",
+        "body": (
+            "The finding compared every graduate program with one national line for bachelor's degree "
+            "holders, $58,000 to $66,000, and gave a range of 1,760 to 3,515 of 11,602 programs. It said that "
+            "was a likely overestimate and could not say by how much. The federal rule sets a separate line for "
+            "each program, by state and field. The PEER Center has since published those lines, calculated "
+            "from the Census survey the rule names, and the finding now uses them: 472 of 11,448 programs are "
+            "below their line, and between 440 and 824 depending on where each college's students come from. "
+            "The old count also included 90 post-baccalaureate certificates, which the Department of Education "
+            "compares with high-school graduates; those are no longer counted. This is still our estimate, not "
+            "the Department's result, which it expects in 2027."
+        ),
+        "link": "/findings/stats-grad-exposure/",
+    },
+    {
+        "date": "December 2026",
         "title": "Compare counts undergraduate programs, as college pages do",
         "body": (
             "Compare counted every program a college reports, graduate programs included, when it "

@@ -80,7 +80,7 @@ FAMILY_UPDATED: dict[str, str] = {
     "majors": "2026-12-29",  # the ranking pages (links under the degree table)
     "major-degrees": "2026-12-29",  # the ranking pages (a link to the degree's ranking)
     "lists": "2026-12-25",  # #25 (state lists) and #35 (the lowest-debt list)
-    "findings": "2026-12-24",  # #21 (November figures on the graduate-program finding)
+    "findings": "2026-12-29",  # the graduate-program finding, on the rule's own lines
     "rankings": "2026-12-29",  # the day these pages first went live
     "state-rankings": "2026-12-29",  # the same day
     "programs": "2026-12-29",  # the day these pages first went live

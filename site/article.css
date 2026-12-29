@@ -243,3 +243,10 @@ details.more li { line-height: 1.6; margin: 0 0 8px; max-width: 66ch; }
 @container lk (max-width: 18em) {
   .lookup__rows li { grid-template-columns: 1fr; }
 }
+
+/* The graduate finding (/findings/stats-grad-exposure/, December 2026): room between its paragraphs and
+   tables, and field names underlined because they open the major's page. */
+.gp section > p, .gp section > .tscroll { margin-bottom: var(--sp-related); }
+.gp section > .tscroll + .chart-src { margin-top: 0; }
+.gp section li + li { margin-top: var(--sp-control); }
+.gp table.t td a { text-decoration: underline; text-underline-offset: 0.16em; }

@@ -82,7 +82,10 @@ con.execute("ALTER VIEW sch RENAME TO sch_all")
 con.execute("CREATE VIEW sch AS SELECT * FROM sch_all WHERE st IN ('CT', 'DC', 'LA', 'OR', 'VA')")
 for slug, _, page in bl.build_major_lists(con, {}) + bl.build_state_lists(con, {}):
     pages[slug] = page
-pages["stats"] = bse.render_page(bse.compute_exposure(duckdb.connect()))
+lines = bse.Lines()
+programs, total = bse.load(duckdb.connect(), lines)
+pages["stats"] = bse.render_page(bse.compute(programs, total, lines), {})
+pages["stats_csv"] = bse.csv_text(programs)
 fv = bf._con()
 bf.write_outputs(bf.compute(fv), bf.history(fv), bf.institutions(fv), [])
 bk.main()
@@ -330,11 +333,15 @@ def test_the_committed_data_is_in_the_stated_order(monkeypatch):
     assert keys == sorted(keys), "FVT/GE rows are not in state, name, OPEID order"
 
     monkeypatch.setattr(bse, "PARQUET_DIR", PUBLISHED)
-    s = bse.compute_exposure(duckdb.connect())
-    fields = [(-below, field.lower(), field) for field, below, _ in s["top_fields"]]
-    assert fields == sorted(fields), "STATS fields are not in count, then name order"
-    creds = [(-with_earn, cred) for cred, with_earn, _ in s["by_cred"]]
-    assert creds == sorted(creds), "STATS credentials are not in count, then name order"
+    lines = bse.Lines()
+    programs, total = bse.load(duckdb.connect(), lines)
+    keys = [(p["unitid"], p["cip"], p["cred"]) for p in programs]
+    assert keys == sorted(set(keys)), "graduate programs are not in college, field, degree order"
+    fields = [
+        (-f["below"], f["n"], f["name"].lower(), f["cip"])
+        for f in bse.compute(programs, total, lines)["fields"]
+    ]
+    assert fields == sorted(set(fields)), "graduate fields are not in count, size, name order"
 
 
 def test_same_named_schools_keep_one_order_in_the_k12_index(tmp_path, monkeypatch):

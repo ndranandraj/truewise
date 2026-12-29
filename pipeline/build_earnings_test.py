@@ -19,8 +19,8 @@ Three rules the page keeps:
   tipped-occupation delay; about 93% of cosmetology certificate programs likely to fail; roughly
   61,900 programs subject to the framework and approximately 5 percent estimated to fail). The name
   "Do No Harm" is not in the rule: it is the common name (NPR, 30 June 2026). The figure of about
-  3,302 failing programs that the graduate finding carries was not found in the rule's text, where
-  its tables are images, so this page states the share the text gives instead.
+  3,302 failing programs in the first year, which the graduate finding carries, is in the rule's text
+  at pages 40275 and 40277 (found 29 December 2026); this page states the share.
 
 Run after analysis.summary:
     python -m pipeline.build_earnings_test
