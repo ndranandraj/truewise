@@ -11,7 +11,7 @@ import pipeline.build_stats_exposure as bse
 
 VC_COLS = (
     "unitid VARCHAR, credential_level VARCHAR, credential_desc VARCHAR, cip_desc VARCHAR, "
-    "earnings_median_4yr DOUBLE"
+    "earnings_median_4yr DOUBLE, earnings_threshold_national DOUBLE"
 )
 
 
@@ -30,7 +30,7 @@ def _setup(tmp_path, monkeypatch):
         ("105", "3", "Bachelor's Degree", "Business.", 30000.0),  # undergrad: excluded
         ("106", "5", "Master's Degree", "Art.", None),  # suppressed: not in denominator
     ]
-    con.executemany(f"INSERT INTO value_check VALUES ({','.join(['?'] * 5)})", rows)
+    con.executemany(f"INSERT INTO value_check VALUES ({','.join(['?'] * 5)}, 35678)", rows)
     con.execute(f"COPY value_check TO '{pq / 'value_check.parquet'}' (FORMAT PARQUET)")
 
     monkeypatch.setattr(bse, "PARQUET_DIR", pq)
@@ -57,6 +57,12 @@ def test_page_bakes_the_range(tmp_path, monkeypatch):
     assert "2 to 4</b> graduate programs" in h  # the band range, from the data
     assert '<link rel="canonical" href="https://truewise.dev/findings/stats-grad-exposure/"' in h
     assert "not a prediction" in h  # the honesty caveat is present
+    # The NCES figure behind the top of the range is in 2022 dollars; the box with the range says so.
+    box = " ".join(h[h.index('<div class="verdict">') :].split("</div>")[0].split())
+    assert "in 2022 dollars ($66,600), while the earnings are in 2024 dollars" in box
+    assert "about <b>$71,400</b>, and 4 programs fall below that" in box  # not the $90,000 one
+    # The high-school line comes from the data; June's, typed in, outlived June's data.
+    assert "The national high-school-graduate line is $35,678" in h
     assert "—" not in h and "&mdash;" not in h
     idx = (site / "findings" / "index.html").read_text()
     assert 'href="/findings/stats-grad-exposure/"' in idx

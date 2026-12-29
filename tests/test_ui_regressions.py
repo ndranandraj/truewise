@@ -18,7 +18,9 @@ SITE = ROOT / "site"
 PIPELINE = ROOT / "pipeline"
 
 # The one primary-nav order every page must share (links before the mobile menu).
-CANONICAL_NAV = ["/careers/", "/k12/", "/#data", "/methodology/", "/about/", "/value-check/"]
+# Majors and Findings in place of Careers and Data since Prototype R (November 2026): the review found
+# Findings and Majors only in the footer, and "Data" jumping to a homepage anchor.
+CANONICAL_NAV = ["/majors/", "/findings/", "/k12/", "/methodology/", "/about/", "/value-check/"]
 
 # Builders that emit .t data tables. College profiles are not here: their table is the component's
 # own (tw-table inside .tw-table__scroll), checked in test_wide_tables_are_wrapped_for_horizontal_scroll.
@@ -451,17 +453,23 @@ def test_college_titles_carry_the_place():
     they were losing: "miller motte in fayetteville nc" at position 54.9 and "southern careers waco"
     at 78.2, both name-plus-city, against titles carrying no city at all.
 
-    The suffix shortens in the same change, so the median title did not grow.
+    Since Prototype P (November 2026) the place comes last, after what the page answers, so a cut
+    title loses the place rather than the words people search for. It is still always there.
     """
+    from pipeline import profile_copy
+
     src = (PIPELINE / "build_canonical_profiles.py").read_text()
-    assert "{name}, {where}: cost and graduate earnings" in src, "title must carry the place"
     assert "what families pay and what graduates earn" not in src, (
         "the 41-character suffix should be gone from the profile title"
     )
+    located = {"name": "Miller-Motte College", "state": "NC", "city": "Fayetteville"}
+    assert profile_copy.title(located) == (
+        "Miller-Motte College: graduate earnings and cost, Fayetteville, NC"
+    ), "title must carry the place"
     # A school with no location gets no invented one.
-    assert "{name}: cost and graduate earnings" in src, (
-        "an unlocated school must fall back to the bare name rather than an invented place"
-    )
+    assert profile_copy.title({"name": "Nowhere College", "state": "ZZ", "city": None}) == (
+        "Nowhere College: graduate earnings and cost"
+    ), "an unlocated school must fall back to the bare name rather than an invented place"
 
 
 def test_long_lists_open_at_a_page_and_state_the_whole():
@@ -1139,9 +1147,10 @@ def test_search_is_hardened_with_tokens_ranking_aliases_and_empty_state():
     vc = (SITE / "value-check" / "index.html").read_text()
     assert "function detectState" in vc and "emptyStateHTML" in vc, "routed empty state missing"
     assert "best-value-colleges-" in vc, "empty state should link the per-state best-value list"
-    # Accessibility + progressive load.
-    assert 'role="combobox"' in vc and 'role="listbox"' in vc
-    assert "aria-activedescendant" in vc
+    # Accessibility: results are real links, never links nested in listbox options (axe:
+    # nested-interactive, November 2026). The keyboard contract is pinned in test_value_check_search.
+    assert 'role="combobox"' not in vc and 'role="option"' not in vc and 'role="listbox"' not in vc
+    assert 'id="rescount" aria-live="polite"' in vc
     # The old naive one-liner must be gone.
     assert 'SCHOOLS.filter(s => (s.name || "").toLowerCase().includes(term)).slice(0, 40)' not in vc
 
@@ -1320,26 +1329,34 @@ def test_a_profile_description_states_the_size_that_separates_two_same_named_cam
 
     Checked against the source before writing the fix: all 13 pairs differ in programs reported,
     distinct CIP codes, or recent completers. None is one record twice. So a real fact separates them,
-    and it is the one a reader comparing two same-named campuses wants. Saying it resolves all ten
-    description collisions without inventing a suffix, a letter or a UNITID, none of which tell a
-    reader anything.
+    and it is the one a reader comparing two same-named campuses wants, never a suffix, a letter or
+    a UNITID, none of which tell a reader anything.
+
+    Since Prototype P (November 2026) descriptions fit a search result, so the size is no longer on
+    every page: profile_copy.choose() gives every colliding page a wording that adds such a fact,
+    its city where the first wording dropped it, else its count of recent graduates.
     """
-    src = (PIPELINE / "build_canonical_profiles.py").read_text()
-    assert 'size = f"Reports {total} program' in src, (
-        "the description must carry the program count that separates same-named campuses"
-    )
-    assert "recent graduate" in src, "and the graduate count, which differs where programs tie"
-    # Every description branch must carry it, or the branch that omits it reintroduces the
-    # collision. The no-verdict branches matter most: six of the ten collisions were in them. Five
-    # since the profile release split "no verdict" into published-but-no-earnings and nothing.
-    assert src.count("{size}") == 5, (
-        f"all five description branches need the size clause, found {src.count('{size}')}"
-    )
+    from pipeline import profile_copy
+
+    def row(done):
+        return {"verdict": "insufficient", "grad": False, "completers": done}
+
+    same_city = {"name": "Cortiva Institute", "state": "FL", "city": "Maitland"}
+    pages = {
+        u: (profile_copy.options(same_city, rows), profile_copy.separating(same_city, rows))
+        for u, rows in (("387925", [row(40), row(48)]), ("438285", [row(80), row(78)]))
+    }
+    got = profile_copy.choose(pages)
+    assert len(set(got.values())) == 2, "two same-named campuses must not share a description"
+    # Both say the fact that separates them, not only the second.
+    assert "88 recent graduates." in got["387925"] and "158 recent graduates." in got["438285"]
     # Not a fabricated distinguisher. A UNITID in a description identifies a row, not an institution.
-    desc_block = src.split("# The description says", 1)[1].split("# Title carries", 1)[0]
-    assert "unitid" not in desc_block.lower(), (
-        "a UNITID in the description distinguishes strings rather than institutions"
-    )
+    for u, d in got.items():
+        assert u not in d, (
+            "a UNITID in the description distinguishes strings rather than institutions"
+        )
+    src = (PIPELINE / "profile_copy.py").read_text()
+    assert "unitid" not in src.split("def options", 1)[1].split("def choose", 1)[0].lower()
 
 
 # The 13 title collisions that remain after the place went into every title, approved as
@@ -1358,16 +1375,10 @@ def test_a_profile_description_states_the_size_that_separates_two_same_named_cam
 KNOWN_TITLE_COLLISIONS = frozenset(
     {
         frozenset({"larry-s-barber-college-il", "larry-s-barber-college"}),
-        frozenset({"city-college-hollywood-zz", "city-college-hollywood"}),
         frozenset({"western-technical-college-tx", "western-technical-college-224660"}),
         frozenset({"cortiva-institute-438285", "cortiva-institute-387925"}),
-        frozenset(
-            {"international-school-of-cosmetology", "international-school-of-cosmetology-zz"}
-        ),
         frozenset({"trend-barber-college-tx", "trend-barber-college"}),
         frozenset({"tulsa-welding-school-jacksonville-fl", "tulsa-welding-school-jacksonville"}),
-        frozenset({"royal-learning-institute", "royal-learning-institute-zz"}),
-        frozenset({"mitchells-academy", "mitchells-academy-zz"}),
         frozenset({"ideal-beauty-academy", "ideal-beauty-academy-zz"}),
         frozenset({"american-university-of-puerto-rico-zz", "american-university-of-puerto-rico"}),
         frozenset({"interactive-college-of-technology-tx", "interactive-college-of-technology"}),
@@ -1378,7 +1389,7 @@ KNOWN_TITLE_COLLISIONS = frozenset(
 )
 
 
-def test_no_college_title_collides_outside_the_approved_thirteen():
+def test_no_college_title_collides_outside_the_approved_pairs():
     """An allowlist, so an accidental collision still fails.
 
     The template fix took duplicate titles from 86 values over 202 pages down to 13 over 26. Marking
@@ -1425,12 +1436,13 @@ def test_no_two_college_pages_share_a_description():
         if m:
             by_desc.setdefault(m.group(1), []).append(p.parent.name)
     dupes = {k: v for k, v in by_desc.items() if len(v) > 1}
-    # One named exception. These two Royal Learning Institute records (UNITIDs 495165 and 495396)
-    # are identical in every field ED publishes: the same OPEID 042849, name, single program, no
-    # location and no graduate count. Their descriptions differed only while graduate counts came
-    # from IPEDSCOUNT1; with the count ED displays (September 2026) nothing true separates them
-    # but the record number. The pair is already an approved title collision.
-    identical = {frozenset({"royal-learning-institute", "royal-learning-institute-zz"})}
+    # One named exception. These two American University of Puerto Rico records (UNITIDs 241100 and
+    # 241128) are identical in every field ED publishes: the same OPEID 011941, name, programs and
+    # earnings, no location and no graduate count, so nothing true separates them but the record
+    # number. The pair is already an approved title collision.
+    identical = {
+        frozenset({"american-university-of-puerto-rico", "american-university-of-puerto-rico-zz"})
+    }
     dupes = {k: v for k, v in dupes.items() if frozenset(v) not in identical}
     assert not dupes, f"{len(dupes)} duplicate description groups: {list(dupes.values())[:5]}"
 
@@ -1919,7 +1931,8 @@ def test_the_primary_nav_says_where_you_are():
     show its active tab. Each section page now marks its own nav link aria-current, in the static
     markup so it holds without JavaScript, and styles.css underlines it."""
     expected = {
-        "careers/index.html": ("/careers/", "page"),
+        # Careers sits inside Majors since the header changed (Prototype R, November 2026).
+        "careers/index.html": ("/majors/", "true"),
         "methodology/index.html": ("/methodology/", "page"),
         "about/index.html": ("/about/", "page"),
         "value-check/index.html": ("/value-check/", "page"),
@@ -2185,9 +2198,10 @@ def test_committed_pages_carry_no_stylesheet_stamp():
         staged = subprocess.run(
             ["git", "show", f":{rel}"], cwd=ROOT, capture_output=True, text=True
         ).stdout
-        if re.search(r'\.css\?v=[0-9a-f]+"', staged):
+        # Scripts are stamped too since November 2026 (Prototype S).
+        if re.search(r'\.(?:css|js)\?v=[0-9a-f]+"', staged):
             stamped.append(rel)
-    assert not stamped, "stylesheet stamps staged for commit: " + ", ".join(stamped)
+    assert not stamped, "asset stamps staged for commit: " + ", ".join(stamped)
 
 
 def test_every_page_has_a_skip_link_and_an_escapable_menu(tmp_path, monkeypatch):

@@ -59,6 +59,16 @@ def _esc(s) -> str:
     return _html.escape(str(s if s is not None else ""), quote=True)
 
 
+# Which programs the headline counts is decided at build time (profile_layout.headline_rows). The
+# page's script never reads these, so they stay out of the data every profile carries.
+BUILD_ONLY = ("undergrad", "noncredential")
+
+
+def for_page(rows: list[dict]) -> list[dict]:
+    """The rows as the page's own data carries them."""
+    return [{k: v for k, v in r.items() if k not in BUILD_ONLY} for r in rows]
+
+
 def _island_json(obj) -> str:
     """Serialize the JSON data island so embedded text cannot terminate the <script> element. Escaping
     every '<' as \\u003c is valid JSON and neutralises any '</script>' in the data by construction."""
@@ -179,7 +189,7 @@ def _row_from(r) -> dict:
         "grad": str(r.get("credential_level") or "") in GRAD_LEVELS,
         # The headline's undergraduate programs are certificates, associate's and bachelor's, as
         # the national headline counts them; CREDLEV 99 (teacher certification, preparatory
-        # coursework) is not a credential and stays out of every headline (correction, November
+        # coursework) is not a credential and stays out of every headline (correction, December
         # 2026: profiles counted it as undergraduate). Both rows still appear in the table.
         "undergrad": str(r.get("credential_level") or "") in UNDERGRAD_LEVELS,
         "noncredential": str(r.get("credential_level") or "") == NONCREDENTIAL_LEVEL,
@@ -405,14 +415,14 @@ def build_profile(meta: dict, rows: list[dict], threshold: int) -> tuple[str, st
     static_rows = rows[:threshold]
     tail = rows[threshold:]
     body = "".join(_static_row(r) for r in static_rows)
-    tail_json = _island_json({"programs": tail}) if tail else None
+    tail_json = _island_json({"programs": for_page(tail)}) if tail else None
 
     # Progressive-enhancement contract (components/profile.js): the static table is the crawlable,
     # no-JS baseline; the JSON island carries the same static rows as data so the script can upgrade
     # the table to sortable without re-fetching, and data-tail/data-remaining drive "Show all N".
     island = _island_json(
         {
-            "rows": static_rows,
+            "rows": for_page(static_rows),
             "coverage": {"measured": decided, "total": total},
             "caption": "Programs by earnings versus a state high-school graduate.",
         }

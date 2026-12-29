@@ -1,9 +1,10 @@
-"""Profile headlines count certificates, associate's and bachelor's only (correction, November 2026).
+"""Profile headlines count certificates, associate's and bachelor's only (correction, December 2026).
 
 What these guard:
   * a non-credential program (CREDLEV 99: teacher certification, preparatory coursework) counted in
     a profile's undergraduate headline, which the national headline never counts;
-  * the search card, the share image or the search description counting differently from the page;
+  * the search card, the share image, the search description, the colleges to compare or the same
+    programs in the state counting differently from the page;
   * a summary that hides where the non-credential programs went;
   * the counts the corrections log quotes, recomputed from the data.
 """
@@ -17,10 +18,17 @@ from pathlib import Path
 import pytest
 
 import pipeline.build_site as bs
+import pipeline.profile_copy as pc
 import pipeline.profile_layout as pl
+import pipeline.same_programs as sp
 from pipeline.build_updates import CORRECTIONS
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _entry():
+    title = "College pages counted some non-credential programs as undergraduate"
+    return next(c for c in CORRECTIONS if c["title"] == title)
 
 
 def _r(verdict, level):
@@ -91,14 +99,73 @@ def test_the_search_data_counts_the_same_way():
 
 
 def test_the_share_image_and_the_description_use_the_same_scope():
-    for path in ("pipeline/build_college_pages.py", "pipeline/build_canonical_profiles.py"):
+    for path in ("pipeline/build_college_pages.py", "pipeline/profile_copy.py"):
         src = (ROOT / path).read_text()
         assert "headline_rows(rows)" in src, path
-        assert 'not r.get("grad")]' not in src, f"{path} still scopes by 'not graduate'"
+    for path in sorted((ROOT / "pipeline").glob("*.py")):
+        src = path.read_text()
+        assert 'not r.get("grad")]' not in src, f"{path.name} still scopes by 'not graduate'"
+
+
+def test_the_description_counts_what_the_summary_counts():
+    meta = {"name": "Salina Area Technical College", "state": "KS", "city": "Salina"}
+    both = pc.description(meta, [_r("pass", "1"), _r("fail", "99")])
+    assert "1 of 1 assessed undergraduate program " in both, both
+    graduate = pc.description(meta, [_r("fail", "99"), _r("pass", "5"), _r("pass", "7")])
+    assert "2 of 2 assessed graduate programs " in graduate, graduate
+
+
+def test_a_non_credential_programs_earnings_do_not_keep_a_college_from_the_same_programs_section(
+    tmp_path,
+):
+    import duckdb
+
+    con = duckdb.connect()
+    con.execute(
+        """CREATE TABLE v (unitid VARCHAR, opeid6 VARCHAR, state VARCHAR, cip_code VARCHAR,
+           cip_desc VARCHAR, credential_level VARCHAR, completers_count INTEGER, earnings DOUBLE,
+           earnings_horizon VARCHAR, earnings_threshold_state DOUBLE, value_flag VARCHAR)"""
+    )
+    passes, none, four = "passes_earnings_premium", "insufficient_data", "4yr_after_completion"
+    con.executemany(
+        "INSERT INTO v VALUES (?,?,'KS','1204','Cosmetology.',?,9,?,?,30000,?)",
+        [
+            ("1", "000001", "1", None, None, none),  # its one certificate has no earnings
+            ("1", "000001", "99", 40000, four, passes),  # its non-credential program has
+            ("2", "000002", "1", 41000, four, passes),  # the same certificate, elsewhere in Kansas
+        ],
+    )
+    out = tmp_path / "v.parquet"
+    con.execute(f"COPY v TO '{out}' (FORMAT parquet)")
+    assert set(sp.load(con, out)) == {"1"}
+
+
+def test_the_flags_stay_out_of_the_data_each_page_carries():
+    from pipeline.build_profile_pilot import for_page
+
+    rows = [_r("pass", "1"), _r("fail", "99")]
+    assert all(not {"undergrad", "noncredential"} & set(r) for r in for_page(rows))
+    assert [r["verdict"] for r in for_page(rows)] == ["pass", "fail"]
+    assert "undergrad" in rows[0], "the rows the headline counts keep theirs"
+    for path in ("pipeline/build_canonical_profiles.py", "pipeline/build_profile_pilot.py"):
+        assert '"rows": for_page(static_rows)' in (ROOT / path).read_text(), path
 
 
 JUNE_VC = "bb6e95ca619b625b773afbb9cf7a24284012fbeb8706652349071479fb0bf018"
+NOVEMBER_VC = "20a25416df49387e80b2f47a7e960ef25d444344198a1018c4ba55f97691c302"
 VC = ROOT / "published" / "value_check.parquet"
+
+
+@pytest.mark.skipif(
+    not VC.exists() or hashlib.sha256(VC.read_bytes()).hexdigest() != NOVEMBER_VC,
+    reason="the statement is about the 2026-11-02 release",
+)
+def test_the_november_release_lists_no_non_credential_programs_as_the_correction_says():
+    import duckdb
+
+    levels = duckdb.sql(f"SELECT DISTINCT credential_level FROM '{VC}'").fetchall()
+    assert {x[0] for x in levels} == set("12345678")
+    assert "lists no non-credential programs" in _entry()["body"]
 
 
 @pytest.mark.skipif(
@@ -143,6 +210,11 @@ def test_the_counts_in_the_correction_reproduce_from_the_june_release(monkeypatc
         ug = pl.undergrad(rows)
         assert (s["n_ug_pass"], s["n_ug_programs"]) == (pl.counts(ug)["pass"], len(ug))
     assert (changed, share, moved) == (95, 57, 1)
-    body = CORRECTIONS[0]["body"]
-    for figure in ("On 95", "94 now count", "share on 57", "One, whose"):
+    body = _entry()["body"]
+    for figure in (
+        "On 95 college pages",
+        "different on 57 of them",
+        "On 37 the counts",
+        "last one",
+    ):
         assert figure in body, figure
