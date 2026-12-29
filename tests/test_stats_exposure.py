@@ -1,108 +1,170 @@
-"""Test the STATS grad-program exposure computation and finding page.
-
-Runs on a synthetic value_check parquet so the exposure counts are exact and checkable.
-"""
+"""The graduate finding: programs below the line the federal rule would set for each of them."""
 
 from __future__ import annotations
 
+import csv
+import hashlib
+import re
+
 import duckdb
+import pytest
 
 import pipeline.build_stats_exposure as bse
+from pipeline.build_updates import CORRECTIONS
+from pipeline.config import ROOT
+from pipeline.grad_lines import Lines
 
 VC_COLS = (
-    "unitid VARCHAR, credential_level VARCHAR, credential_desc VARCHAR, cip_desc VARCHAR, "
-    "earnings_median_4yr DOUBLE, earnings_threshold_national DOUBLE"
+    "unitid VARCHAR, inst_name VARCHAR, state VARCHAR, credential_level VARCHAR, credential_desc VARCHAR, "
+    "cip_code VARCHAR, cip_desc VARCHAR, earnings_median_4yr DOUBLE, earnings_count_4yr DOUBLE"
 )
+# Worked by hand from the kept file: California computer science 70,870.39 in state and 61,545.23 elsewhere;
+# social work 47,246.59 both; music (visual and performing arts) in New York, see the file.
+ROWS = [
+    ("100", "A", "CA", "5", "Master's Degree", "1107", "Computer Science.", 65000, 80),  # in state
+    (
+        "101",
+        "B",
+        "CA",
+        "5",
+        "Master's Degree",
+        "4407",
+        "Social Work.",
+        47246,
+        12,
+    ),  # below both, small
+    ("102", "C", "CA", "5", "Master's Degree", "4407", "Social Work.", 47247, 40),  # just above
+    (
+        "103",
+        "D",
+        "CA",
+        "6",
+        "Doctoral Degree",
+        "1107",
+        "Computer Science.",
+        61000,
+        40,
+    ),  # below both
+    ("104", "E", None, "5", "Master's Degree", "4407", "Social Work.", 20000, 40),  # no state
+    ("105", "F", "CA", "4", "Post-baccalaureate Certificate", "4407", "Social Work.", 20000, 40),
+    ("106", "G", "CA", "3", "Bachelor's Degree", "4407", "Social Work.", 20000, 40),
+    ("107", "H", "CA", "5", "Master's Degree", "4407", "Social Work.", None, None),  # not published
+    ("108", "I", "CA", "8", "Graduate Certificate", "4407", "Social Work.", 90000, 40),
+]
 
 
-def _setup(tmp_path, monkeypatch):
+@pytest.fixture()
+def built(tmp_path, monkeypatch):
     pq = tmp_path / "parquet"
     pq.mkdir()
     con = duckdb.connect()
     con.execute(f"CREATE TABLE value_check({VC_COLS})")
-    # Five master's programs with known 4yr earnings + one undergrad (must be ignored) + one suppressed.
-    rows = [
-        ("100", "5", "Master's Degree", "Music.", 40000.0),
-        ("101", "5", "Master's Degree", "Social Work.", 52000.0),
-        ("102", "5", "Master's Degree", "Counseling.", 58000.0),
-        ("103", "5", "Master's Degree", "Education.", 61000.0),
-        ("104", "5", "Master's Degree", "Business.", 90000.0),
-        ("105", "3", "Bachelor's Degree", "Business.", 30000.0),  # undergrad: excluded
-        ("106", "5", "Master's Degree", "Art.", None),  # suppressed: not in denominator
-    ]
-    con.executemany(f"INSERT INTO value_check VALUES ({','.join(['?'] * 5)}, 35678)", rows)
+    con.executemany(f"INSERT INTO value_check VALUES ({','.join('?' * 9)})", ROWS)
     con.execute(f"COPY value_check TO '{pq / 'value_check.parquet'}' (FORMAT PARQUET)")
-
     monkeypatch.setattr(bse, "PARQUET_DIR", pq)
     monkeypatch.setattr(bse, "SITE", tmp_path / "site")
-    return tmp_path / "site"
-
-
-def test_exposure_counts_are_exact(tmp_path, monkeypatch):
-    _setup(tmp_path, monkeypatch)
-    s = bse.compute_exposure(duckdb.connect())
-    assert s["total"] == 6  # six graduate rows (undergrad excluded)
-    assert s["denom"] == 5  # five with reported 4yr earnings (suppressed dropped)
-    curve = {r["benchmark"]: r["n_below"] for r in s["curve"]}
-    assert curve[55000] == 2  # 40k, 52k
-    assert curve[60000] == 3  # 40k, 52k, 58k
-    assert curve[62000] == 4  # 40k, 52k, 58k, 61k
-    assert s["band"] == [2, 4]  # below 55k .. below 62k
-
-
-def test_page_bakes_the_range(tmp_path, monkeypatch):
-    site = _setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(bse, "field_slugs", lambda con: {"4407": "social-work"})
     bse.main()
-    h = (site / "findings" / "stats-grad-exposure" / "index.html").read_text()
-    assert "2 to 4</b> graduate programs" in h  # the band range, from the data
-    assert '<link rel="canonical" href="https://truewise.dev/findings/stats-grad-exposure/"' in h
-    assert "not a prediction" in h  # the honesty caveat is present
-    # The NCES figure behind the top of the range is in 2022 dollars; the box with the range says so.
-    box = " ".join(h[h.index('<div class="verdict">') :].split("</div>")[0].split())
-    assert "in 2022 dollars ($66,600), while the earnings are in 2024 dollars" in box
-    assert "about <b>$71,400</b>, and 4 programs fall below that" in box  # not the $90,000 one
-    # The high-school line comes from the data; June's, typed in, outlived June's data.
-    assert "The national high-school-graduate line is $35,678" in h
+    lines = Lines()
+    programs, total = bse.load(duckdb.connect(), lines)
+    folder = tmp_path / "site" / "findings" / "stats-grad-exposure"
+    return bse.compute(programs, total, lines), folder
+
+
+def _text(html: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
+
+
+def test_each_program_is_held_to_its_own_line(built):
+    s, _ = built
+    assert (
+        s["total"] == 7
+    )  # masters, doctoral, graduate certificate; not the certificate after a bachelor's
+    assert s["with_earnings"] == 6
+    assert s["no_state"] == 1
+    assert (s["n"], s["below"]) == (5, 3)
+    assert (s["low"], s["high"], s["all_away"]) == (2, 3, 2)
+    assert s["by_cred"] == [("5", 3, 2), ("6", 1, 1), ("7", 0, 0), ("8", 1, 0)]
+    assert (s["small"], s["small_below"]) == (1, 1)
+    assert [(f["name"], f["below"], f["n"]) for f in s["fields"]] == [
+        ("Computer Science", 2, 2),
+        ("Social Work", 1, 3),
+    ]
+
+
+def test_the_figure_keeps_its_range_and_its_owner_beside_it(built):
+    _, folder = built
+    h = (folder / "index.html").read_text()
+    box = _text(h[h.index('<div class="kf"') : h.index('<aside class="ext"')])
+    assert "our estimate, not ED&rsquo;s result" in box
+    assert "3 of 5 graduate programs" in box
+    assert "It could be 2 to 3." in box
+    assert "1 of the 3 have earnings measured for fewer than 30 graduates" in box
+    assert "ED publishes no four-year earnings for 1 of 7 graduate programs" in box
+    notice = _text(h[h.index('<aside class="ext"') : h.index('<nav class="sectnav"')])
+    assert "No program has been tested yet." in notice and "not a forecast" in notice
     assert "—" not in h and "&mdash;" not in h
-    idx = (site / "findings" / "index.html").read_text()
-    assert 'href="/findings/stats-grad-exposure/"' in idx
+    # Nothing on the page depends on opening a section to learn that the count is a range or an estimate.
+    closed = re.sub(r"(?s)<details.*?</details>", "", h)
+    assert "It could be" in closed and "ED has not published its lines" in closed
 
 
-def test_the_exposure_page_describes_the_rule_the_way_the_rule_is_written():
-    """The page once said the rule compares graduate programs to "a working bachelor's-degree
-    holder aged 25 to 34", and applied one national figure to every program.
+def test_a_degree_with_no_program_has_no_row(built):
+    _, folder = built
+    h = (folder / "index.html").read_text()
+    table = h[h.index('id="degree"') : h.index('id="field"')]
+    assert "Doctoral degree" in table and "First professional" not in table
 
-    The final rule (91 FR 40136) does not. A graduate program is held to the LOWEST of three
-    bachelor's-holder figures: the institution's state, the same field in that state, or the same
-    field nationally. Where same-state, same-field data is too thin the threshold is $1, which ED
-    estimates exempts about 2,650 graduate programs. The same-field comparison bites hardest on
-    exactly the fields the page listed as most exposed, so the page overstated both the count and
-    which fields it fell on.
 
-    The range is still worth publishing, but only labelled as what it is. This guard asserts the
-    labels, not the numbers, because the numbers move with every data refresh and the labels must
-    not. Comments are stripped first: the fix documents the old wording in order to explain it.
-    """
-    import pathlib
-    import re
+def test_the_file_lets_a_reader_make_both_counts_again(built):
+    s, folder = built
+    rows = list(csv.DictReader((folder / bse.CSV_NAME).open()))
+    assert len(rows) == s["with_earnings"]
+    assert all(v.strip() for r in rows for v in r.values()), "a blank cell does not say why"
+    here = [r["below_that_line"] == "yes" for r in rows]
+    away = [r["below_that_other_line"] == "yes" for r in rows]
+    known = [r["state"] != "not on record" for r in rows]
+    assert sum(here) == s["below"]
+    assert sum(a and k for a, k in zip(away, known, strict=True)) == s["all_away"]
+    e = next(r for r in rows if r["college"] == "E")
+    assert e["line_if_half_or_more_students_in_state"] == "no state on record"
+    assert e["below_that_line"] == "no state on record"
 
-    from pipeline import build_stats_exposure as bse
 
-    src = pathlib.Path(bse.__file__).read_text()
-    code = re.sub(r'"""[\s\S]*?"""', "", src)
-    code = "\n".join(ln.split("#", 1)[0] for ln in code.splitlines())
+def test_the_index_lists_the_finding_under_its_present_title(built):
+    _, folder = built
+    page, idx = (folder / "index.html").read_text(), (folder.parent / "index.html").read_text()
+    h1 = re.search(r"<h1>(.*?)</h1>", page).group(1)
+    assert 'href="/findings/stats-grad-exposure/"' in idx and h1 in idx
 
-    assert "lowest" in code and "$1" in code, (
-        "the page must describe the lowest-of-three rule and the $1 exemption"
-    )
-    assert "likely overestimate" in code, (
-        "the headline range must be labelled a likely overestimate"
-    )
-    assert "working bachelor's-degree holder aged 25 to 34. ED has not published" not in code, (
-        "the old one-national-line description of the rule is back"
-    )
-    # The fields list is where the same-field test bites hardest; it must not be presented as a
-    # list of programs that will fail.
-    assert "Fields with the most exposed programs" not in code, (
-        "the field list is titled as exposure again"
-    )
+
+# The November 2026 file. A new release changes every count, so the published words are checked against it only.
+VC = ROOT / "published" / "value_check.parquet"
+NOVEMBER = "7f4532f60490455e0a64cd5b2c151658bc0adde860240d54cc9230e1f14bc215"
+
+
+@pytest.mark.skipif(
+    hashlib.sha256(VC.read_bytes()).hexdigest() != NOVEMBER, reason="not the November 2026 file"
+)
+def test_the_correction_states_what_the_november_data_gives(monkeypatch):
+    monkeypatch.setattr(bse, "PARQUET_DIR", VC.parent)
+    con, lines = duckdb.connect(), Lines()
+    s = bse.compute(*bse.load(con, lines), lines)
+    body = next(c for c in CORRECTIONS if c["title"].startswith("Graduate-program finding: 472"))[
+        "body"
+    ]
+    assert f"{s['below']:,} of {s['n']:,} programs are below their line" in body
+    assert f"between {s['low']:,} and {s['high']:,} depending" in body
+    # What the page said before, from the same file: one line for all, certificates after a bachelor's included.
+    old = con.execute(
+        f"""SELECT count(*), count(*) FILTER (WHERE earnings_median_4yr < 58000),
+                   count(*) FILTER (WHERE earnings_median_4yr < 66000),
+                   count(*) FILTER (WHERE credential_level = '4')
+            FROM {bse.programs_sql(VC)} WHERE credential_level IN ('4', '5', '6', '7', '8')
+              AND regexp_matches(unitid, '^[0-9]+$') AND earnings_median_4yr IS NOT NULL"""
+    ).fetchall()[0]
+    assert f"{old[1]:,} to {old[2]:,} of {old[0]:,} programs" in body
+    assert f"included {old[3]} post-baccalaureate certificates" in body
+    page = bse.render_page.__code__.co_consts
+    said = " ".join(" ".join(c for c in page if isinstance(c, str)).split())
+    assert f"said {old[1]:,} to {old[2]:,} of {old[0]:,} fell below" in said
