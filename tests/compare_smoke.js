@@ -46,6 +46,12 @@ const els = {
   live: mk(),
   "income-row": mk(),
   income: Object.assign(mk(), { value: "-1" }),
+  // The selected-college labels and the controls around the search (Prototype I).
+  picks: mk(),
+  "add-box": mk(),
+  "add-label": mk(),
+  full: mk(),
+  examples: mk(),
 };
 global.document = { getElementById: (id) => els[id] || mk() };
 global.window = { addEventListener() {} };
@@ -106,8 +112,19 @@ const ck = (name, cond) => {
   await add("223232"); // Baylor University
   await add("110538"); // California State University-Chico
   let o = txt();
-  ck("Baylor pass rate 99% of 69 measured", /99%.*of 69 measured/.test(o));
-  ck("Chico pass rate 100% of 61 measured", /100%.*of 61 measured/.test(o));
+  // Undergraduate programs, as each profile and Value Check count them; expected values come from
+  // the data, so a refresh changes both sides together.
+  const ugLine = (u) => {
+    const s = data.find((x) => x.unitid === u), d = s.n_ug_pass + s.n_ug_fail;
+    return { pct: Math.round((100 * s.n_ug_pass) / d), d, total: s.n_ug_programs, fail: s.n_ug_fail };
+  };
+  for (const [u, name] of [["223232", "Baylor"], ["110538", "Chico"]]) {
+    const e = ugLine(u);
+    ck(`${name}: ${e.pct}% of ${e.d} assessed, ${e.d} of ${e.total} could be assessed`,
+      o.includes(`${e.pct}% |of ${e.d} assessed`) && o.includes(`|${e.d} of ${e.total}|`));
+  }
+  ck("Baylor on the November 2026 data: 98% of 52 assessed (99% of 69 counting graduate programs)", o.includes("98% |of 52 assessed"));
+  ck("no pass-rate colouring", !/class="(good|bad)"/.test(els.cmp.innerHTML));
   ck("net price averages 44,441 and 14,157", o.includes("$44,441") && o.includes("$14,157"));
   ck("state thresholds 33,516 and 36,661", o.includes("$33,516") && o.includes("$36,661"));
   ck("Pell 16% and 46%", o.includes("16%") && o.includes("46%"));
@@ -123,13 +140,13 @@ const ck = (name, cond) => {
   els.income.value = "-1";
   render();
 
-  // Distinct removable schools is the observable proxy for the internal picked[] list. Counting
-  // occurrences of data-rm would double now: each school gets a Remove control in the desktop
-  // table header AND in the phone card list, and only one of the two is displayed at a width.
+  // The selected colleges' labels carry the only Remove controls, one per college, so the count
+  // of them is the observable proxy for the internal picked[] list.
   const cols = () =>
     new Set(
-      Array.from(els.cmp.innerHTML.matchAll(/data-rm="([^"]+)"/g), (m) => m[1]),
+      Array.from(els.picks.innerHTML.matchAll(/data-rm="([^"]+)"/g), (m) => m[1]),
     ).size;
+  ck("Remove is not inside the comparison", !els.cmp.innerHTML.includes("data-rm"));
 
   ck("duplicate add is ignored", (await add("223232"), cols() === 2));
 
@@ -145,6 +162,24 @@ const ck = (name, cond) => {
     await add(thin.unitid);
     ck("school without net price shows 'not published'", txt().includes("not published"));
   }
+
+  // No state benchmark: no program there can be assessed, and the page must give that reason rather
+  // than a share, a zero or a claim that nothing was published.
+  const noBench = data.find((s) => s.threshold == null && s.n_ug_programs > 1);
+  global.location.search = `?schools=${noBench.unitid}`;
+  await applyFromUrl();
+  const nb = txt();
+  ck(
+    `no benchmark: 0 of ${noBench.n_ug_programs}, and the reason`,
+    nb.includes(`0 of ${noBench.n_ug_programs}| |none could be assessed: no state benchmark`) &&
+      nb.includes("no state benchmark") && !nb.includes("could be assessed;"),
+  );
+  // Row by row: "Hidden gem" can read "not assessed" too, so counting the words is not enough.
+  for (const label of ["Above the high-school line", "Below the high-school line"]) {
+    ck(`no benchmark: "${label}" reads not assessed`, nb.includes(`|${label}|not assessed|`));
+  }
+  global.location.search = "?schools=110538";
+  await applyFromUrl();
 
   // Escaping, observed: a school name containing "&" must render as "&amp;", not raw.
   const amp = data.find((s) => (s.name || "").includes("&") && s.n_pass + s.n_fail >= 1);
@@ -180,8 +215,8 @@ const ck = (name, cond) => {
   await add("110538");
   const out = els.cmp.innerHTML;
   const metrics = (out.match(/<section class="cmp-metric">/g) || []).length;
-  // Minus the header row, whose first cell is the empty corner above the metric labels.
-  const tableRows = (out.match(/<tr><th>/g) || []).length - 1;
+  // Body rows only: the header row starts with the empty corner <td>, so it does not match.
+  const tableRows = (out.match(/<tr><th>/g) || []).length;
   ck("phone view exists", out.includes('class="cmp-stack"'));
   ck(
     `one card per metric (${metrics} cards vs ${tableRows} table rows)`,
@@ -190,7 +225,7 @@ const ck = (name, cond) => {
 
   // Same numbers in both renderings, or the phone view is quietly a different product.
   const picked2 = new Set(
-    Array.from(out.matchAll(/data-rm="([^"]+)"/g), (m) => m[1]),
+    Array.from(els.picks.innerHTML.matchAll(/data-rm="([^"]+)"/g), (m) => m[1]),
   );
   const cells = Array.from(out.matchAll(/<tr><th>[^<]*<\/th>(.*?)<\/tr>/g), (m) =>
     Array.from(m[1].matchAll(/<td>(.*?)<\/td>/g), (c) => c[1]),

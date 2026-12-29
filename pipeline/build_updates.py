@@ -101,6 +101,24 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "Compare counts undergraduate programs, as college pages do",
+        "body": (
+            "Compare counted every program a college reports, graduate programs included, when it "
+            "showed how many were measured and how many cleared the high-school line. College pages and "
+            "Value Check count undergraduate programs, because the federal earnings test compares "
+            "those with high-school graduates and compares graduate programs with bachelor's degree "
+            "holders. So the same college could show two different shares on two pages. Compare now "
+            "counts undergraduate programs too. On the November 2026 data the share shown changes for "
+            "697 of 6,012 colleges. Baylor read 99% of 69 programs and now reads 98% of 52 "
+            "undergraduate programs. For 185 of the 697, every program that could be assessed is a "
+            "graduate program, so Compare now says not assessed and the graduate results stay on the "
+            "college's page. The share is no longer coloured green or red, because the page never explained "
+            "where the colour changed. No earnings figure changed."
+        ),
+        "link": "/compare/",
+    },
+    {
+        "date": "December 2026",
         "title": "College pages counted some non-credential programs as undergraduate",
         "body": (
             "Each college page leads with how many of its undergraduate programs have graduates "
@@ -177,7 +195,7 @@ CORRECTIONS = [
             "federal earnings-premium test. The federal test uses that line for undergraduate programs "
             "only; it holds graduate programs to a bachelor's-holder line. On the November 2026 data, "
             "193 of the 296 major pages have a graduate degree row, 291 of the 750 major and degree "
-            "combinations in Careers are graduate degrees, and the share shown in Compare counts "
+            "combinations in Careers are graduate degrees, and the share shown in Compare counted "
             "graduate programs at 1,544 of 4,962 colleges. So did 751 of the 954 rows then on the state lists. "
             "The notes now say that for graduate programs this is Truewise's comparison, not the "
             "federal test. No figure changed."

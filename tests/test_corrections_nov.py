@@ -93,7 +93,6 @@ def _flat(path: Path) -> str:
 @pytest.mark.parametrize(
     "path",
     [
-        "site/compare/index.html",
         "site/value-check/index.html",
         "pipeline/build_majors_pages.py",
     ],
@@ -104,6 +103,17 @@ def test_every_note_says_what_the_line_is_for_graduate_programs(path):
     assert "for undergraduate programs" in text
     assert "bachelor's-holder line" in text
     assert "Truewise's comparison, not the federal test" in text
+
+
+def test_compare_counts_undergraduate_programs_and_says_whose_calculation_it_is():
+    text = _flat(SITE / "compare" / "index.html")
+    assert not CLAIM.search(text)
+    assert "Program counts are of undergraduate programs, as on each college's profile" in text
+    assert "which the federal rule compares with bachelor's degree holders" in text
+    assert (
+        "it is Truewise's calculation on published earnings, not the Department of Education's"
+        in text
+    )
 
 
 def test_the_state_lists_say_it_in_the_opening_line_and_the_note():
@@ -223,3 +233,31 @@ def test_the_counts_in_the_corrections_reproduce_from_the_november_release(monke
         f"first professional degree ({heads['First Professional Degree']})",
     ):
         assert figure in cards, figure
+
+
+@pytest.mark.skipif(
+    not VC.exists() or hashlib.sha256(VC.read_bytes()).hexdigest() != NOVEMBER_VC,
+    reason="the counts are the November 2026 release's",
+)
+def test_the_compare_correction_reproduces_from_the_data():
+    import duckdb
+
+    ug = "credential_level IN ('1', '2', '3')"
+    ok, yes = "value_flag = 'passes_earnings_premium'", "value_flag != 'insufficient_data'"
+    rows = duckdb.sql(
+        f"""SELECT count(*) FILTER (WHERE {ok}), count(*) FILTER (WHERE {yes}),
+                   count(*) FILTER (WHERE {ok} AND {ug}), count(*) FILTER (WHERE {yes} AND {ug}),
+                   any_value(inst_name) FROM '{VC}' WHERE unitid != 'NA' GROUP BY unitid"""
+    ).fetchall()
+
+    def shown(a, n):  # the page's Math.round(100 * a / n), or no share at all
+        return int(100 * a / n + 0.5) if n else None
+
+    changed = [r for r in rows if shown(r[0], r[1]) != shown(r[2], r[3])]
+    lost = [r for r in changed if r[1] and not r[3]]
+    baylor = next(r for r in rows if r[4] == "Baylor University")
+    body = next(c for c in CORRECTIONS if c["title"].startswith("Compare counts undergrad"))["body"]
+    assert f"changes for {len(changed)} of {len(rows):,} colleges" in body
+    assert f"For {len(lost)} of the {len(changed)}" in body
+    assert f"{shown(*baylor[:2])}% of {baylor[1]} programs" in body
+    assert f"{shown(*baylor[2:4])}% of {baylor[3]} undergraduate programs" in body
