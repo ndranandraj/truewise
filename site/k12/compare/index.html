@@ -98,18 +98,18 @@
         <span class="brand-tagline">Honest US education data</span>
       </div>
       <nav aria-label="Primary">
-        <a href="/careers/">Careers</a>
+        <a href="/majors/">Majors</a>
+        <a href="/findings/">Findings</a>
         <a href="/k12/" aria-current="true">High schools</a>
-        <a href="/#data">Data</a>
         <a href="/methodology/">Methodology</a>
         <a href="/about/">About</a>
         <a class="nav-cta" href="/value-check/">Find a college</a>
         <details class="nav-toggle">
           <summary aria-label="Menu">&#9776;</summary>
           <div class="menu">
-            <a href="/careers/">Careers</a>
+            <a href="/majors/">Majors</a>
+            <a href="/findings/">Findings</a>
             <a href="/k12/" aria-current="true">High schools</a>
-            <a href="/#data">Data</a>
             <a href="/methodology/">Methodology</a>
             <a href="/about/">About</a>
           </div>
@@ -352,7 +352,7 @@ window.addEventListener("resize", onResize);
     rows.push(row("Students", cols.map(s => `<span class="num">${num(s.enroll)}</span>`)));
     COURSES.forEach(([key, label]) => rows.push(row(label, cols.map(s => yn(s.courses[key].offered)))));
     rows.push(row("Students per counselor", cols.map(s =>
-      s.staff.no_counselor ? `<span class="no">No counselor</span>` : s.staff.counselor_ratio != null ? `<span class="num">${s.staff.counselor_ratio}:1</span>` : `<span class="na">Not reported</span>`)));
+      s.staff.no_counselor ? `<span class="no">No counselor</span>` : s.staff.counselor_ratio != null ? `<span class="num">${s.staff.counselor_ratio}:1</span>` : s.staff.counselor_reported != null ? `<span class="na">Not usable: reported ${num(s.staff.counselor_reported)} counselors for ${num(s.enroll)} students</span>` : `<span class="na">Not reported</span>`)));
     rows.push(row("Police officer on staff", cols.map(s => staffYN(s.staff.police))));
     rows.push(row("Security guards", cols.map(s => staffYN(s.staff.guard))));
     rows.push(row("Teachers not certified", cols.map(s => s.staff.uncert_pct != null ? `<span class="num">${s.staff.uncert_pct}%</span>` : `<span class="na">Not reported</span>`)));
@@ -386,7 +386,7 @@ window.addEventListener("resize", onResize);
         <p><a href="/methodology/">Methodology</a> &middot; <a href="https://github.com/ndranandraj/truewise/issues/new?labels=correction&title=Correction&body=Page%20URL%3A%0AWhat%20looks%20wrong%3A%0AExpected%20value%20and%20source%3A">Report an error</a></p>
       </div>
       <nav class="foot__group" aria-label="Explore"><h2>Explore</h2><ul><li><a href="/value-check/">Find a college</a></li><li><a href="/colleges/">Colleges by state</a></li><li><a href="/compare/">Compare</a></li><li><a href="/careers/">Careers</a></li><li><a href="/majors/">Majors</a></li><li><a href="/k12/">High schools</a></li></ul></nav>
-      <nav class="foot__group" aria-label="Research"><h2>Research</h2><ul><li><a href="/findings/">Findings</a></li><li><a href="/lists/">Lists</a></li><li><a href="/updates/">Updates and corrections</a></li><li><a href="/data/value_check.parquet">Download the data</a></li><li><a href="https://github.com/ndranandraj/truewise">Source on GitHub</a></li></ul></nav>
+      <nav class="foot__group" aria-label="Research"><h2>Research</h2><ul><li><a href="/findings/">Findings</a></li><li><a href="/lists/">Lists</a></li><li><a href="/earnings-test/">The federal earnings test</a></li><li><a href="/updates/">Updates and corrections</a></li><li><a href="/data/value_check.parquet">Download the data</a></li><li><a href="https://github.com/ndranandraj/truewise">Source on GitHub</a></li></ul></nav>
     </div>
   </footer>
   <!-- Cloudflare Web Analytics: cookieless, aggregate, no personal data. Token injected at deploy from the CF_BEACON_TOKEN secret. -->
