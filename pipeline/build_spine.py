@@ -202,6 +202,7 @@ def main() -> None:
                 {_num(fos, "completers_count")}      AS completers_count,
                 {_num(fos, "earnings_median_1yr")}   AS earnings_median_1yr,
                 {_num(fos, "earnings_median_4yr")}   AS earnings_median_4yr,
+                CAST({_num(fos, "earnings_count_4yr")} AS INTEGER) AS earnings_count_4yr,
                 {_num(fos, "debt_median")}           AS debt_median
             FROM fos_raw
         )

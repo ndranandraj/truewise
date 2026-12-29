@@ -75,6 +75,20 @@ def test_debt_payback_sane_flags_bad_rows():
     assert not bad_val
 
 
+def test_four_year_figures_must_come_with_their_graduate_count():
+    def run(rows, cols="earnings_median_4yr DOUBLE, earnings_count_4yr INTEGER"):
+        con = duckdb.connect()
+        con.execute(f"CREATE TABLE vc ({cols})")
+        con.executemany("INSERT INTO vc VALUES (?,?)", rows)
+        return CHECKS["four_year_figures_have_their_count"](con)[0]
+
+    assert run([(50000.0, 16), (None, None)])
+    assert not run([(50000.0, None)]), "a figure with no count"
+    assert not run([(None, 40)]), "a count with no figure"
+    assert not run([(50000.0, 15)]), "fewer graduates than ED ever publishes"
+    assert not run([(1.0, 1)], "earnings_median_4yr DOUBLE, other INTEGER"), "no count column"
+
+
 # --- diff engine -----------------------------------------------------------
 
 _SNAP_COLS = (

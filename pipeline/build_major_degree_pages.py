@@ -56,6 +56,7 @@ from pipeline.cip_names import has_plain_name, plain_name, short_label, tidy_off
 from pipeline.config import ROOT
 from pipeline.degree_levels import DEGREE, degree_path
 from pipeline.program_unit import UNDERGRAD_LEVELS, programs_sql
+from pipeline.rankings import available, ranking_path
 
 SITE = ROOT / "site"
 REPORT_URL = (
@@ -233,7 +234,19 @@ def ladder(f: dict, siblings: list[dict], slug: str) -> str:
     )
 
 
-def colleges(rows: list[dict], profiles: dict[str, str], plain: str, adjective: str) -> str:
+def ranking_link(slug: str, cred: str, ranked: int | None) -> str:
+    """The way to this degree's ranking, where one exists (pipeline.rankings)."""
+    if not ranked:
+        return ""
+    return (
+        f'\n      <p class="md-rank"><a href="{ranking_path(slug, cred, None)}">{ranked:,} colleges '
+        "ranked by graduate earnings</a></p>"
+    )
+
+
+def colleges(
+    rows: list[dict], profiles: dict[str, str], plain: str, adjective: str, link: str = ""
+) -> str:
     """The colleges where the most students complete it, with each program's own figures.
 
     Ordered by completions, the major page's rule: it says where people study, and is not a
@@ -280,7 +293,7 @@ def colleges(rows: list[dict], profiles: dict[str, str], plain: str, adjective: 
       <h2 id="colleges-h">Where the most students complete it</h2>
       <p>{shown} a {adjective} program in {esc(plain)},
         of {len(counted):,} that report completions. Ordered by number of completions only: this is
-        where people study it, not a judgement about where to.</p>
+        where people study it, not a judgement about where to.</p>{link}
       <div class="tscroll" tabindex="0" role="region" aria-label="Largest programs"><table class="t"><thead><tr><th>College</th><th class="num">Median earnings</th><th class="num">vs a high-school grad</th><th class="num">Recent completers</th></tr></thead><tbody>
 {chr(10).join(body)}
       </tbody></table></div>
@@ -347,7 +360,12 @@ def title_and_desc(f: dict) -> tuple[str, str]:
 
 
 def degree_page(
-    f: dict, siblings: list[dict], rows: list[dict], slug: str, profiles: dict[str, str]
+    f: dict,
+    siblings: list[dict],
+    rows: list[dict],
+    slug: str,
+    profiles: dict[str, str],
+    ranked: int | None = None,
 ) -> str:
     m = measure(rows)
     if m["median"] is None or int(round(m["median"])) != f["med"] or m["decided"] != f["programs"]:
@@ -418,7 +436,7 @@ def degree_page(
 {ladder(f, siblings, slug)}
     </section>
 
-{colleges(rows, profiles, plain, adj)}
+{colleges(rows, profiles, plain, adj, ranking_link(slug, f["cred"], ranked))}
 {outlook(f)}
     <section id="sources" aria-labelledby="sources-h">
       <h2 id="sources-h">Sources and definitions</h2>
@@ -469,11 +487,17 @@ def main() -> None:
     slugs = major_slugs(fields)
     programs = all_programs(con)
     profiles = profile_slugs(con)
+    rankings = available(con, fields)
 
     majors_dir = SITE / "majors"
     for f in fields:
         html = degree_page(
-            f, by_cip[f["cip"]], programs.get((f["cip"], f["cred"]), []), slugs[f["cip"]], profiles
+            f,
+            by_cip[f["cip"]],
+            programs.get((f["cip"], f["cred"]), []),
+            slugs[f["cip"]],
+            profiles,
+            rankings.get((f["cip"], f["cred"], None)),
         )
         d = majors_dir / slugs[f["cip"]] / DEGREE[f["cred"]].slug
         d.mkdir(parents=True, exist_ok=True)

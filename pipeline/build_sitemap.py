@@ -53,7 +53,11 @@ SEGMENTS = [
 # and degree lives at /majors/<major>/<degree>/. It gets a file of its own, for the reason the
 # sitemap is split at all: so its indexation can be read without classifying thousands of URLs.
 NESTED = [("major-degrees", "majors")]
-FAMILIES = [name for name, _ in SEGMENTS] + [name for name, _ in NESTED]
+# The ranking pages sit one folder further down, at /majors/<major>/<degree>/colleges/ and
+# /majors/<major>/<degree>/<state>/ (pipeline.rankings). National and state pages are kept apart,
+# because whether Google indexes the state pages is the open question about them.
+RANKINGS = ("rankings", "state-rankings")
+FAMILIES = [name for name, _ in SEGMENTS] + [name for name, _ in NESTED] + list(RANKINGS)
 
 
 # lastmod (Prototype S, approved 22 November 2026): a date only where an honest one exists, never
@@ -69,11 +73,13 @@ FAMILIES = [name for name, _ in SEGMENTS] + [name for name, _ in NESTED]
 # date alone. The build stops on a date in the future.
 FAMILY_UPDATED: dict[str, str] = {
     "college": "2026-12-28",  # #26 and #27 (three new sections), #28 (titles and descriptions)
-    "colleges": "2026-12-28",  # #28
-    "majors": "2026-12-28",  # #28 (titles, descriptions and the sentence naming the credential)
-    "major-degrees": "2026-12-26",  # #23, the day these pages first went live
+    "colleges": "2026-12-29",  # the ranking pages (links to a state's rankings)
+    "majors": "2026-12-29",  # the ranking pages (links under the degree table)
+    "major-degrees": "2026-12-29",  # the ranking pages (a link to the degree's ranking)
     "lists": "2026-12-25",  # #25 (state lists) and #35 (the lowest-debt list)
     "findings": "2026-12-24",  # #21 (November figures on the graduate-program finding)
+    "rankings": "2026-12-29",  # the day these pages first went live
+    "state-rankings": "2026-12-29",  # the same day
 }
 
 
@@ -145,6 +151,10 @@ def collect() -> dict[str, list[str]]:
             for e in sorted(d.iterdir()):
                 if e.is_dir() and (e / "index.html").exists():
                     seg[name].append(f"{BASE}/{parent}/{d.name}/{e.name}/")
+    for page in sorted((SITE / "majors").glob("*/*/*/index.html")):
+        place = page.parent
+        name = RANKINGS[0] if place.name == "colleges" else RANKINGS[1]
+        seg[name].append(f"{BASE}/{place.relative_to(SITE).as_posix()}/")
     # A URL belongs to exactly one sitemap. /colleges/ is in core AND is a directory, so it would
     # otherwise appear twice and make the per-family counts in Search Console disagree with reality.
     seen = set()

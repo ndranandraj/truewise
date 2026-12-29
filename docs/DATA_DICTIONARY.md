@@ -18,6 +18,7 @@ small-cohort values are `null` (never imputed). Distributed as `value_check.parq
 | `credential_desc` | string | Credential name (e.g. Bachelor's Degree). |
 | `completers_count` | number | Award count for the program (IPEDS). May be null. |
 | `earnings` | number | Median earnings 4 years after completion, USD (falls back to 1-year where 4-year is suppressed). Mirrors ED's published figure. |
+| `earnings_count_4yr` | integer | The graduates behind ED's four-year median (`EARN_COUNT_WNE_4YR`): working, not enrolled, with a federal aid record. Null exactly where ED publishes no four-year median; the smallest published is 16. Added December 2026 for the ranking pages, which rank no figure that rests on fewer than 30. |
 | `earnings_horizon` | string | `4yr_after_completion` or `1yr_after_completion`, which measure `earnings` used. |
 | `earnings_threshold_state` | number | Typical high-school-graduate earnings in the school's state, USD (the earnings-premium benchmark). |
 | `earnings_threshold_national` | number | Typical high-school-graduate earnings nationally, USD. |
