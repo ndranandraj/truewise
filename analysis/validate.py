@@ -111,6 +111,21 @@ def _earnings_pos(con):
     return bad == 0, f"{bad} rows with non-positive earnings"
 
 
+@check("four_year_figures_have_their_count")
+def _four_year_count(con):
+    # The ranking pages print the graduates behind each four-year figure and rank none under 30, so
+    # a figure without its count, or a count under ED's own floor of 16, must stop a refresh.
+    have = {r[0] for r in con.execute("DESCRIBE vc").fetchall()}
+    if "earnings_count_4yr" not in have:
+        return False, "value_check.parquet has no earnings_count_4yr: rebuild the spine"
+    bad = _scalar(
+        con,
+        "SELECT count(*) FROM vc WHERE (earnings_median_4yr IS NULL) != (earnings_count_4yr IS NULL) "
+        "OR earnings_count_4yr < 16",
+    )
+    return bad == 0, f"{bad} four-year figures whose graduate count is missing or under 16"
+
+
 @check("debt_payback_sane")
 def _payback(con):
     # Debt payback must be positive and finite where present, and only ever set on a

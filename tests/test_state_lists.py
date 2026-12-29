@@ -321,7 +321,7 @@ def test_value_check_names_the_list_for_what_it_is():
 
 # published/value_check.parquet as built from the 2 November 2026 College Scorecard release, with six
 # colleges' types corrected on 27 December 2026 (no figure these counts use changed).
-NOVEMBER_RELEASE_SHA256 = "20a25416df49387e80b2f47a7e960ef25d444344198a1018c4ba55f97691c302"
+NOVEMBER_RELEASE_SHA256 = "7f4532f60490455e0a64cd5b2c151658bc0adde860240d54cc9230e1f14bc215"
 
 
 def test_the_correction_quotes_what_the_published_lists_showed(monkeypatch):

@@ -152,7 +152,7 @@ def test_the_flags_stay_out_of_the_data_each_page_carries():
 
 
 JUNE_VC = "bb6e95ca619b625b773afbb9cf7a24284012fbeb8706652349071479fb0bf018"
-NOVEMBER_VC = "20a25416df49387e80b2f47a7e960ef25d444344198a1018c4ba55f97691c302"
+NOVEMBER_VC = "7f4532f60490455e0a64cd5b2c151658bc0adde860240d54cc9230e1f14bc215"
 VC = ROOT / "published" / "value_check.parquet"
 
 

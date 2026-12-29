@@ -1,0 +1,72 @@
+/* Ranking pages (pipeline/build_rankings.py): loaded after styles.css, pg.css and article.css, and only
+   there. The .rk-* classes are theirs alone. */
+.rkp.art > * { max-width: none; }
+.rkp h1 { max-width: 30ch; text-wrap: balance; }
+/* .art h2 outranks the shared side-panel label. */
+.rkp .rk-side h2.side-panel__h { font-family: var(--ui); font-size: var(--t-label); letter-spacing: 0.04em; line-height: 1.4; }
+.rkp .rk-lede { font-size: var(--t-sub); line-height: 1.5; color: var(--ink); max-width: 60ch; margin: var(--sp-related) 0 0; }
+.rk-cover { font-size: var(--t-ui); line-height: 1.5; color: var(--ink-soft); max-width: 66ch; margin: 6px 0 var(--sp-group); }
+.rk-side { margin: 0; }
+.rk-side section { margin: 0 0 var(--s7); }
+.rk-side .side-panel + .side-panel { margin-top: var(--s7); }
+@media (min-width: 1100px) {
+  .rk-grid { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); column-gap: var(--frame-gap); align-items: start; }
+}
+.rk-care { border-left: 3px solid var(--caution); background: var(--bg-alt); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 12px 16px; margin: 0 0 var(--sp-group); }
+.rk-care__h { font-weight: 600; font-size: var(--t-ui); margin: 0 0 6px; color: var(--ink); }
+.rk-care ul { margin: 0; padding: 0; list-style: none; }
+.rk-care li { font-size: var(--t-ui); line-height: 1.5; color: var(--ink); margin: 0; padding: 4px 0; max-width: 72ch; }
+.rk-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 16px; margin: 0 0 var(--sp-related); }
+.rk-tools label { display: block; font-weight: 600; font-size: var(--t-ui); margin: 0 0 4px; }
+.rk-tools input { width: 22em; max-width: 100%; }
+.rk-tools > div { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.rk-status { font-size: var(--t-fine); color: var(--ink-soft); margin: 0 0 8px; min-height: 1.4em; }
+.rk-wrap { container: rk / inline-size; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: clip; }
+.rk-more { margin: var(--sp-related) 0 0; }
+.rk [hidden], tr[hidden], li[hidden] { display: none !important; }
+.rk-sub { display: block; font-size: var(--t-fine); font-weight: 400; color: var(--ink-soft); }
+.rk td a { text-decoration: underline; text-underline-offset: 0.16em; }
+.rkp table.t td.rk-r { font-weight: 400; color: var(--ink-soft); width: 3.5em; }
+.rkp table.t td.rk-c { font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
+.rkp table.t td.rk-e { font-weight: 600; color: var(--ink); }
+.rk-na { color: var(--ink-soft); font-size: var(--t-fine); }
+/* Phones, or enlarged text: rank, college and earnings on one line, the two counts under them. In em of the
+   table's own text, so it follows the text size and not only the screen. The site's shared script copies the
+   headings onto cells for its own stacked tables; this table says its units in words instead. */
+.rkp table.t.rk td::before { content: none; }
+.rk-u { display: none; }
+@container rk (max-width: 36em) {
+  .rkp table.t.rk, .rkp table.t.rk tbody { display: block; }
+  .rkp table.t.rk thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rkp table.t.rk tr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; column-gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+  .rkp table.t.rk tbody tr:last-child { border-bottom: 0; }
+  .rkp table.t.rk td { display: block; border: 0; padding: 0; background: none; text-align: left; }
+  .rkp table.t.rk td.rk-r { width: auto; font-weight: 400; color: var(--ink-soft); }
+  .rkp table.t.rk td.rk-e, .rkp table.t.rk td.rk-d { text-align: right; }
+  .rkp table.t.rk td.rk-n { grid-column: 2; }
+  .rkp table.t.rk td.rk-n, .rkp table.t.rk td.rk-d { font-size: var(--t-fine); color: var(--ink-soft); margin-top: 2px; }
+  .rk-u { display: inline; }
+}
+/* The smallest phones, and enlarged text: earnings go under the name, so neither is squeezed. */
+@container rk (max-width: 21em) {
+  .rkp table.t.rk tr { grid-template-columns: 2.2em minmax(0, 1fr); }
+  .rkp table.t.rk td.rk-e, .rkp table.t.rk td.rk-n, .rkp table.t.rk td.rk-d { grid-column: 2; text-align: left; }
+}
+.rk-facts { margin: 0; }
+.rk-facts > div { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rk-facts dt { font-size: var(--t-fine); color: var(--ink-soft); }
+.rk-facts dd { margin: 0; }
+.rk-facts b { font-family: var(--mono); font-weight: 500; font-size: var(--t-sub); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rk-us { margin: 0 0 10px; font-size: var(--t-ui); }
+.rk-states { list-style: none; margin: 0; padding: 0; columns: 11em; column-gap: 20px; font-size: var(--t-ui); }
+.rk-states li { break-inside: avoid; padding: 5px 0; line-height: 1.4; }
+.rk-states span { color: var(--ink-soft); font-size: var(--t-fine); font-variant-numeric: tabular-nums; }
+.rk-states a[aria-current] { font-weight: 600; color: var(--ink); text-decoration: none; }
+.rk-main section h2 { margin-top: var(--sp-section); }
+.rk-main section h3 { font-family: var(--font); font-size: var(--t-sub); margin: var(--sp-group) 0 4px; }
+.rk-list { list-style: none; margin: var(--sp-related) 0 0; padding: 0; border-top: 1px solid var(--line); max-width: 760px; }
+.rk-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: var(--t-ui); position: relative; }
+.rk-list li > .rk-sub { flex: 0 0 100%; order: 3; }
+.rk-list b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rk-of { font-weight: 400; font-size: var(--t-fine); color: var(--ink-soft); margin-left: 6px; }
+.rk-nb { white-space: nowrap; }

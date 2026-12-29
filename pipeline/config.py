@@ -54,6 +54,10 @@ FOS_FIELD_CANDIDATES: dict[str, list[str]] = {
     # Median earnings after completion.
     "earnings_median_1yr": ["EARN_MDN_1YR", "EARN_MDN_HI_1YR"],
     "earnings_median_4yr": ["EARN_MDN_4YR", "EARN_MDN_HI_4YR"],
+    # The graduates behind the four-year median: working, not enrolled, and with a federal aid
+    # record. ED publishes no median for fewer than 16. The ranking pages (pipeline/rankings.py)
+    # print it beside every figure and rank none that rests on fewer than 30.
+    "earnings_count_4yr": ["EARN_COUNT_WNE_4YR"],
     # Median debt at graduation.
     "debt_median": ["DEBT_ALL_STGP_EVAL_MDN", "DEBT_ALL_STGP_ANY_MDN"],
 }

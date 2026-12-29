@@ -57,7 +57,7 @@ WITH base AS (
         unitid, opeid6, inst_name, state, control,
         cip_code, cip_desc, credential_level, credential_desc,
         completers_count,
-        earnings_median_1yr, earnings_median_4yr,
+        earnings_median_1yr, earnings_median_4yr, earnings_count_4yr,
         earnings_threshold_state, earnings_threshold_national,
         debt_median,
         -- Prefer 4-year-after-completion earnings, matching what ED publishes on the

@@ -59,6 +59,8 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /home.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/rankings.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /components.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /components/table.js
@@ -70,6 +72,8 @@
 /assets/college-search.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /assets/home-search.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/assets/rankings.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 
 # Icons: change rarely.

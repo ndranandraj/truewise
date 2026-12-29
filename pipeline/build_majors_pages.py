@@ -305,7 +305,27 @@ def card_caption(credential: str) -> str:
     return f"{credential} graduates, a few years after finishing."
 
 
-def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
+def ranking_links(creds, slug: str, ranked: dict[str, int]) -> str:
+    """A line under the degree table: the degrees whose colleges are ranked (pipeline.rankings)."""
+    from pipeline.degree_levels import DEGREE
+    from pipeline.rankings import ranking_path
+
+    links = [
+        f'<a href="{ranking_path(slug, c["cred"], None)}">{DEGREE[c["cred"]].heading}</a> '
+        f"({ranked[c['cred']]:,})"
+        for c in sorted(creds, key=lambda c: CRED_ORDER.get(c["credential"], 9))
+        if c.get("cred") in ranked
+    ]
+    if not links:
+        return ""
+    return (
+        '    <p class="rank-links"><b>Colleges ranked by graduate earnings:</b> '
+        + ", ".join(links)
+        + "</p>\n"
+    )
+
+
+def major_page(cip, name, family, creds, slug, schools=None, slugs=None, ranked=None) -> str:
     canonical = f"{BASE}/majors/{slug}/"
     head_row = _headline(creds)
     lead_earn = money(head_row["med"])
@@ -403,6 +423,7 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None) -> str:
             f"<td class='num'>{passp}</td></tr>\n"
         )
     parts.append("    </tbody></table></div>\n")
+    parts.append(ranking_links(creds, slug, ranked or {}))
     parts.append(
         # The federal earnings-premium test uses the high-school line for undergraduate programs
         # only; the 2026 rule holds graduate programs to a bachelor's-holder line (correction,
@@ -557,6 +578,12 @@ def main() -> None:
         m["creds"].append(f)
 
     slugs = major_slugs(fields)
+    from pipeline.rankings import available
+
+    ranked: dict[str, dict[str, int]] = defaultdict(dict)
+    for (cip, cred, st), n in available(con, fields).items():
+        if st is None:
+            ranked[cip][cred] = n
 
     majors_dir = SITE / "majors"
     majors_dir.mkdir(parents=True, exist_ok=True)
@@ -567,7 +594,14 @@ def main() -> None:
         d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(
             major_page(
-                cip, m["name"], m["family"], m["creds"], slug, schools_for_cip, college_slugs
+                cip,
+                m["name"],
+                m["family"],
+                m["creds"],
+                slug,
+                schools_for_cip,
+                college_slugs,
+                ranked[cip],
             )
         )
         # Index by the plain name so the A-Z reads like a person wrote it, while the slug (and

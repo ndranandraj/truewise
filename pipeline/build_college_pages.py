@@ -300,6 +300,12 @@ ul.schoollist .meta { color: var(--ink-soft); font-size: var(--t-ui); }
   table.t tbody tr > .num:first-child + * { font-weight: 600; color: var(--ink); }
 }
 .retired li:target { background: var(--brand-50); outline: 2px solid var(--brand-50); }
+/* Links to the ranking pages (pipeline/rankings.py), on major and state pages. Columns in em, so their
+   number follows the text size. */
+.rank-links { font-size: var(--t-ui); line-height: 1.6; margin: 12px 0 0; }
+.rank-index { list-style: none; margin: 8px 0 24px; padding: 0; columns: 18em; column-gap: 32px; font-size: var(--t-ui); }
+.rank-index li { break-inside: avoid; padding: 5px 0; line-height: 1.4; overflow-wrap: break-word; }
+.rank-index span { color: var(--ink-soft); font-size: var(--t-fine); font-variant-numeric: tabular-nums; }
 """
 
 _PG_CSS_WRITTEN = False
@@ -483,7 +489,53 @@ def _json(s) -> str:
     return _j.dumps(s if s is not None else "")
 
 
-def state_index(st, schools_in_state) -> str:
+def rankings_by_state(con) -> dict[str, list[tuple[str, str, str, int]]]:
+    """{state: [(credential level, major, address, colleges ranked)]} for each state's ranking
+    pages (pipeline.rankings), by degree level and then by major. {} for a build from a fixture."""
+    from pipeline import build_site
+    from pipeline.build_careers import build_fields
+    from pipeline.build_majors_pages import major_slugs
+    from pipeline.cip_names import plain_name
+    from pipeline.rankings import available, rankable, ranking_path
+
+    # The folder this build reads, which a test may have pointed at a few made-up colleges.
+    if not rankable(con, build_site.PARQUET_DIR):
+        return {}
+    fields = build_fields(con)
+    names, slugs = {f["cip"]: f["name"] for f in fields}, major_slugs(fields)
+    out: dict[str, list[tuple[str, str, str, int]]] = defaultdict(list)
+    for (cip, cred, st), n in available(con, fields).items():
+        if st is not None:
+            out[st].append(
+                (cred, plain_name(cip, names[cip]), ranking_path(slugs[cip], cred, st), n)
+            )
+    return {st: sorted(rows) for st, rows in out.items()}
+
+
+def state_rankings(st: str, rankings: list) -> str:
+    """The state's rankings, one list per degree level, after its colleges."""
+    from pipeline.degree_levels import DEGREE
+
+    place = "the District of Columbia" if st == "DC" else state_label(st)
+    parts = [
+        f'    <section id="rankings" aria-labelledby="rankings-h">\n      <h2 class="sec" id="rankings-h">'
+        f"Colleges in {esc(place)} ranked by major</h2>\n      <p>Each page ranks colleges by one "
+        "figure, what graduates earned four years after finishing. A major and degree is here where "
+        "at least five colleges can be ranked.</p>\n"
+    ]
+    for level in dict.fromkeys(r[0] for r in rankings):
+        items = "".join(
+            f'<li><a href="{href}">{esc(major)}</a> <span>{n:,}</span></li>'
+            for cred, major, href, n in rankings
+            if cred == level
+        )
+        parts.append(
+            f'      <h3>{DEGREE[level].heading}</h3>\n      <ul class="rank-index">{items}</ul>\n'
+        )
+    return "".join(parts) + "    </section>\n"
+
+
+def state_index(st, schools_in_state, rankings=None) -> str:
     st_name = state_label(st)
     canonical = f"{BASE}/colleges/{st.lower()}/"
     n = len(schools_in_state)
@@ -553,6 +605,11 @@ def state_index(st, schools_in_state) -> str:
         "but not judged."
     )
     parts.append(f'    <p class="idline">{lede}</p>\n')
+    if rankings:
+        parts.append(
+            f'    <p class="rank-links"><a href="#rankings">{n_of(len(rankings), "ranking")} by '
+            "major</a>, below the list of colleges.</p>\n"
+        )
     # Some federal records share a name within a state (branch campuses, chains like "Maestro
     # College"). Two identical links read like a bug, so where a name repeats we fold the city
     # into the link text itself (and drop it from the meta line to avoid saying it twice).
@@ -563,7 +620,8 @@ def state_index(st, schools_in_state) -> str:
     for slug, s, _ in sorted(schools_in_state, key=lambda x: (x[1]["name"] or "").lower()):
         decided = s["n_pass"] + s["n_fail"]
         summ = (
-            f"{decided} programs with earnings data, {s['n_fail']} fall short"
+            f"{n_of(decided, 'program')} with earnings data, {s['n_fail']} "
+            f"{'falls' if s['n_fail'] == 1 else 'fall'} short"
             if decided
             else "no programs with enough data for an earnings verdict yet"
         )
@@ -574,6 +632,8 @@ def state_index(st, schools_in_state) -> str:
             f'      <li><a href="/college/{slug}/">{label}</a><div class="meta">{city}{summ}</div></li>\n'
         )
     parts.append("    </ul>\n")
+    if rankings:
+        parts.append(state_rankings(st, rankings))
     parts.append("  </main>\n")
     parts.append(FOOTER)
     parts.append(BEACON)
@@ -828,10 +888,11 @@ def main() -> None:
 
     colleges_dir = SITE / "colleges"
     colleges_dir.mkdir(parents=True, exist_ok=True)
+    ranked_in = rankings_by_state(con)
     for st, lst in states_present.items():
         d = colleges_dir / st.lower()
         d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(state_index(st, lst))
+        (d / "index.html").write_text(state_index(st, lst, ranked_in.get(st)))
     from pipeline.retired_schools import load as load_retired
 
     retired = [e for e in load_retired() if e["slug"] not in set(slugs.values())]

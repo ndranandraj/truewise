@@ -238,6 +238,31 @@ const ROUTES = [
   // that carries the tipped-jobs note.
   { label: "major-degree", path: "/majors/registered-nursing-nursing-administration-nursing-research-and-clinical-nursing/bachelors/", kind: "static" },
   { label: "major-degree-tipped", path: "/majors/cosmetology-and-related-personal-grooming-services/certificate/", kind: "static" },
+  /* The ranking pages. National: 776 rows in the page, 25 shown; finding a college must keep its
+   * national rank, and "Show all" must show every row. By state: the page with all four reasons for
+   * not ranking a college. */
+  { label: "ranking", path: "/majors/registered-nursing-nursing-administration-nursing-research-and-clinical-nursing/bachelors/colleges/", kind: "flow",
+    enlargedReady: ["#rk-q", "table.rk tbody tr"],
+    check: async (page) => {
+      const findings = [];
+      const bad = (detail) => findings.push({ kind: "ranking", blocking: true, detail });
+      const shown = () => page.$$eval("table.rk tbody tr", (rows) => rows.filter((r) => r.getClientRects().length).map((r) => r.querySelector(".rk-r").textContent.trim()));
+      await page.waitForSelector("#rk-q", { timeout: 10000 });
+      const total = await page.$$eval("table.rk tbody tr", (rows) => rows.length);
+      const first = (await shown()).length;
+      if (first !== 25 || total <= 25) bad(`${first} of ${total} rows shown at first, not 25.`);
+      await page.fill("#rk-q", "fullerton");
+      const found = await shown();
+      if (found.length !== 1 || Number(found[0]) < 2) bad(`Searching "fullerton" showed ranks [${found}], not one college with its national rank.`);
+      await page.fill("#rk-q", "");
+      await page.click(".rk-more button");
+      const all = (await shown()).length;
+      if (all !== total) bad(`"Show all" showed ${all} of ${total} rows.`);
+      return { findings, steps: [{ step: "ranking", total, first, found: found.join(","), all }] };
+    } },
+  { label: "ranking-state", path: "/majors/cosmetology-and-related-personal-grooming-services/certificate/texas/", kind: "static",
+    enlargedReady: ["table.rk tbody tr", "#unranked"] },
+  { label: "state-colleges", path: "/colleges/tx/", kind: "static", enlargedReady: ["#rankings .rank-index"] },
   /* Opening a major on Careers goes to that major and degree's own page. The row's link must be a
    * real link there: a click that stays on Careers, or lands anywhere else, is a blocking finding. */
   { label: "careers-open-major", path: "/careers/", kind: "flow",
