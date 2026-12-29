@@ -31,8 +31,9 @@ from pipeline.config import ROOT
 SITE = ROOT / "site"
 # Every deployed stylesheet is fingerprinted: styles.css (the whole site), components.css (the
 # canonical profile's component styles), pg.css (the generated pages), article.css (finding and
-# profile pages), profile.css (profile pages), home.css (the homepage) and rankings.css (the ranking pages). A change to one must
-# bust only its own cache, so each sheet carries an independent ?v=<hash> of its own content.
+# profile pages), profile.css (profile pages), home.css (the homepage), rankings.css (the ranking and
+# program pages) and programs.css (the program pages). A change to one must bust only its own cache,
+# so each sheet carries an independent ?v=<hash> of its own content.
 SHEETS = (
     "styles.css",
     "components.css",
@@ -41,6 +42,7 @@ SHEETS = (
     "profile.css",
     "home.css",
     "rankings.css",
+    "programs.css",
 )
 # The scripts pages load from the site itself. A file listed here that a build does not have (the
 # homepage suggestions arrive with their own PR) is skipped, as an absent stylesheet is.

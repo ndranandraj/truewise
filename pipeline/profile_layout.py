@@ -429,6 +429,19 @@ def program_notes(meta: dict, c: dict) -> str:
     return "".join(f'      <p class="note">{n}</p>\n' for n in notes)
 
 
+def program_links_note(rows: list[dict]) -> str:
+    """Where a program's name leads, on a profile with programs that have a page of their own. The end
+    of the section's introduction: from 1100px the section is a grid with one place for a paragraph,
+    so a second one would print on top of the first."""
+    k = sum(bool(r.get("page")) for r in rows)
+    if not k:
+        return ""
+    return (
+        f" A program&rsquo;s name opens its own page where it has one ({k:,} here), and otherwise "
+        "the page for its major."
+    )
+
+
 def program_intro(bench, of_state: str) -> tuple[str, str]:
     """(introduction, caption). Without a benchmark nothing is compared, so neither may say
     "against a typical <state> high-school graduate" (review, 27 September)."""

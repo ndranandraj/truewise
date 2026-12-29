@@ -205,11 +205,14 @@ def _row_from(r) -> dict:
     }
 
 
-def all_profiles(con, parquet=None) -> dict[str, tuple[dict, list[dict]]]:
+def all_profiles(con, parquet=None, pages=None) -> dict[str, tuple[dict, list[dict]]]:
     """One-pass {unitid: (meta, rows)} for every school, so the cutover build does not run a query per
     school. Same row shape and assessed-first ordering as _rows_for. Sources programs from the parquet
     (not the value-check shards, which strip insufficient programs to name+credential and drop
     completers), so suppressed rows keep their real completers count.
+
+    pages is {(UNITID, cip, level): address} of the programs with a page of their own
+    (pipeline.program_pages.available); those rows carry it as "page", and their name opens it.
 
     The parquet path defaults to build_site.PARQUET_DIR (resolved at call time, not import) so it tracks
     the same source of truth as build_model and honours a test's monkeypatch of PARQUET_DIR."""
@@ -276,6 +279,9 @@ def all_profiles(con, parquet=None) -> dict[str, tuple[dict, list[dict]]]:
                 }
             )
         )
+        page = (pages or {}).get((u, str(r.cip_code), str(r.credential_level)))
+        if page:
+            out[u][1][-1]["page"] = page
     return out
 
 
@@ -292,7 +298,8 @@ def _num(v):
 
 
 def _program_cell(r: dict) -> str:
-    """The programme name, linked to its major page when one exists.
+    """The programme name, linked to its own page where it has one (pipeline/program_pages.py),
+    and otherwise to its major page where that exists.
 
     A real anchor, crawlable and keyboard-focusable, and rendered identically here and in the JS
     component so enhancement does not change where a row points. Before this the median college
@@ -300,6 +307,8 @@ def _program_cell(r: dict) -> str:
     or out of them, which is what these edges are for.
     """
     name = _esc(r["program"])
+    if r.get("page"):
+        return f'<a class="tw-prog" href="{_esc(r["page"])}">{name}</a>'
     slug = r.get("major")
     return f'<a class="tw-prog" href="/majors/{_esc(slug)}/">{name}</a>' if slug else name
 

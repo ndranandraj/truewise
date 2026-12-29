@@ -345,8 +345,9 @@ def test_the_builder_runs_in_every_build_and_the_pages_are_in_the_layout_check()
             "pipeline.build_majors_pages"
         ), f"{name}: the degree pages are built after the major pages they sit under"
     probe = (ROOT / "tests" / "layout_probe.js").read_text()
-    assert probe.count('/bachelors/", kind: "static"') == 1
-    assert '/certificate/", kind: "static"' in probe, "a page family outside the layout check"
+    routes = re.findall(r'path: "/majors/[a-z0-9-]+/([a-z-]+)/", kind: "static"', probe)
+    assert routes.count("bachelors") == 1
+    assert "certificate" in routes, "a page family outside the layout check"
 
 
 def test_every_degree_level_has_a_distinct_address():

@@ -61,6 +61,8 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /rankings.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/programs.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /components.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /components/table.js

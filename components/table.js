@@ -421,9 +421,11 @@
           const cells = [
             `<th scope="row" class="tw-td tw-td--program" data-label="Program">` +
               // Same rule and same markup as the static row, so enhancement never moves a link.
-              (r.major
-                ? `<a class="tw-prog" href="/majors/${esc(r.major)}/">${esc(r.program)}</a>`
-                : esc(r.program)) +
+              (r.page
+                ? `<a class="tw-prog" href="${esc(r.page)}">${esc(r.program)}</a>`
+                : r.major
+                  ? `<a class="tw-prog" href="/majors/${esc(r.major)}/">${esc(r.program)}</a>`
+                  : esc(r.program)) +
               `</th>`,
             `<td class="tw-td" data-label="Degree">${esc(r.credential || "")}</td>`,
             `<td class="tw-td tw-td--num" data-label="Median earnings">` +
