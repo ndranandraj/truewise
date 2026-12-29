@@ -262,6 +262,14 @@ const ROUTES = [
     } },
   { label: "ranking-state", path: "/majors/cosmetology-and-related-personal-grooming-services/certificate/texas/", kind: "static",
     enlargedReady: ["table.rk tbody tr", "#unranked"] },
+  /* A page per program: compared in its state and nationally; one figure for campuses in several
+   * states, with the tipped-jobs note; and a small group with no debt published. */
+  { label: "program", path: "/college/california-state-university-fullerton/registered-nursing-nursing-administration-nursing-research-and-clinical-nursing/bachelors/", kind: "static",
+    enlargedReady: [".pg-cmp tbody tr", "#others table.rk tbody tr"] },
+  { label: "program-campuses", path: "/college/milan-institute-san-antonio-ingram/cosmetology-and-related-personal-grooming-services/certificate/", kind: "static",
+    enlargedReady: [".pg-cmp tbody tr", "#others table.rk tbody tr"] },
+  { label: "program-small", path: "/college/santa-monica-college/liberal-arts-and-sciences-general-studies-and-humanities/associates/", kind: "static",
+    enlargedReady: [".pg-cmp tbody tr", ".pg-facts dl"] },
   { label: "state-colleges", path: "/colleges/tx/", kind: "static", enlargedReady: ["#rankings .rank-index"] },
   /* Opening a major on Careers goes to that major and degree's own page. The row's link must be a
    * real link there: a click that stays on Careers, or lands anywhere else, is a blocking finding. */

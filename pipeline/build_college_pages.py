@@ -769,7 +769,10 @@ def main() -> None:
 
     qualified = qualifying_schools(schools)
     slugs = build_slugs(qualified)
-    profiles = all_profiles(con)  # one-pass {unitid: (meta, rows)} from the parquet
+    # one-pass {unitid: (meta, rows)} from the parquet, linking the programs that have a page
+    from pipeline import build_site, program_pages
+
+    profiles = all_profiles(con, pages=program_pages.available(con, slugs, build_site.PARQUET_DIR))
     inst_path = ROOT / "published" / "institutions.parquet"
     in_file = (
         {r[0] for r in con.sql(f"SELECT unitid FROM '{inst_path}'").fetchall()}

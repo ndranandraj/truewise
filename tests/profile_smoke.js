@@ -9,8 +9,8 @@ const dom = new JSDOM(`<!doctype html><body>
   <div data-tw-profile data-tail="programs-tail.json" data-remaining="2">
     <script type="application/json" class="tw-profile-data">
       {"rows":[
-        {"program":"Computer Science","credential":"Master's","earnings":195622,"premium":161809,"verdict":"pass","debt":20500,"payback":0.1,"completers":2416},
-        {"program":"Nursing","credential":"Bachelor's","earnings":70000,"premium":36000,"verdict":"pass","horizon":"1yr_after_completion","debt":22000,"payback":0.6,"completers":300}
+        {"program":"Computer Science","credential":"Master's","earnings":195622,"premium":161809,"verdict":"pass","debt":20500,"payback":0.1,"completers":2416,"major":"computer-science","page":"/college/x/computer-science/masters/"},
+        {"program":"Nursing","credential":"Bachelor's","earnings":70000,"premium":36000,"verdict":"pass","horizon":"1yr_after_completion","debt":22000,"payback":0.6,"completers":300,"major":"nursing"}
       ],"coverage":{"measured":184,"total":489},"baseline":36498,"caption":"Programs"}
     </script>
     <div class="tw-profile-static"><p>server-rendered fallback table</p></div>
@@ -53,6 +53,11 @@ check(mount.querySelectorAll("tbody .tw-tr").length === 2, "expected the 2 stati
 
 // 1b. The static 1-year row (Nursing) carries the marker after enhancement (island -> table.js).
 check(mount.querySelectorAll(".tw-oneyr").length === 1, "static 1-year row lost its marker after enhancement");
+
+// 1d. A program with a page of its own opens it; any other opens the page for its major. The static
+// table does the same (tests/test_program_pages.py), so enhancement never moves a link.
+const hrefs = [...mount.querySelectorAll("tbody a.tw-prog")].map((a) => `${a.textContent} ${a.getAttribute("href")}`).sort();
+check(hrefs.join("|") === "Computer Science /college/x/computer-science/masters/|Nursing /majors/nursing/", "a program name lost its link: " + hrefs.join("|"));
 
 // 1c. The comparison notice is a sibling of the mount, so enhancement (which replaces the mount's
 // innerHTML) must NOT remove it. This is the release-2 preview regression.

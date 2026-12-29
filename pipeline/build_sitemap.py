@@ -57,7 +57,10 @@ NESTED = [("major-degrees", "majors")]
 # /majors/<major>/<degree>/<state>/ (pipeline.rankings). National and state pages are kept apart,
 # because whether Google indexes the state pages is the open question about them.
 RANKINGS = ("rankings", "state-rankings")
-FAMILIES = [name for name, _ in SEGMENTS] + [name for name, _ in NESTED] + list(RANKINGS)
+# A page per program, at /college/<college>/<major>/<degree>/ (pipeline.program_pages): a pilot, which
+# goes further only if Google indexes these pages and people open them, so they are counted apart.
+PROGRAMS = "programs"
+FAMILIES = [name for name, _ in SEGMENTS + NESTED] + [*RANKINGS, PROGRAMS]
 
 
 # lastmod (Prototype S, approved 22 November 2026): a date only where an honest one exists, never
@@ -72,7 +75,7 @@ FAMILIES = [name for name, _ in SEGMENTS] + [name for name, _ in NESTED] + list(
 # presentation goes live (the rule the FVT/GE finding's UPDATED_ON follows). "" means the release
 # date alone. The build stops on a date in the future.
 FAMILY_UPDATED: dict[str, str] = {
-    "college": "2026-12-28",  # #26 and #27 (three new sections), #28 (titles and descriptions)
+    "college": "2026-12-29",  # the program pages (a program's name opens its own page)
     "colleges": "2026-12-29",  # the ranking pages (links to a state's rankings)
     "majors": "2026-12-29",  # the ranking pages (links under the degree table)
     "major-degrees": "2026-12-29",  # the ranking pages (a link to the degree's ranking)
@@ -80,6 +83,7 @@ FAMILY_UPDATED: dict[str, str] = {
     "findings": "2026-12-24",  # #21 (November figures on the graduate-program finding)
     "rankings": "2026-12-29",  # the day these pages first went live
     "state-rankings": "2026-12-29",  # the same day
+    "programs": "2026-12-29",  # the day these pages first went live
 }
 
 
@@ -155,6 +159,8 @@ def collect() -> dict[str, list[str]]:
         place = page.parent
         name = RANKINGS[0] if place.name == "colleges" else RANKINGS[1]
         seg[name].append(f"{BASE}/{place.relative_to(SITE).as_posix()}/")
+    for page in sorted((SITE / "college").glob("*/*/*/index.html")):
+        seg[PROGRAMS].append(f"{BASE}/{page.parent.relative_to(SITE).as_posix()}/")
     # A URL belongs to exactly one sitemap. /colleges/ is in core AND is a directory, so it would
     # otherwise appear twice and make the per-family counts in Search Console disagree with reality.
     seen = set()

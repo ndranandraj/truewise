@@ -1,0 +1,67 @@
+/* Program pages (pipeline/build_program_pages.py): loaded after styles.css, pg.css, article.css and
+   rankings.css, whose tables they share, and only there. The .pg-* classes are theirs alone. */
+.pgp h1 { max-width: 32ch; }
+.pgp > .pg-top, .pgp > .pg-low { max-width: none; }
+.pgp .kf { max-width: none; margin-bottom: var(--sp-group); }
+.pgp .pg-facts h2.side-panel__h { font-family: var(--ui); font-size: var(--t-label); letter-spacing: 0.04em; line-height: 1.4; }
+.pg-facts { margin: 0 0 var(--sp-section); }
+.pg-facts dl { margin: 0; }
+.pg-facts dl > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pg-facts dt { font-size: var(--t-fine); color: var(--ink-soft); }
+.pg-facts dd { margin: 0; }
+.pg-facts dd b { display: block; font-family: var(--mono); font-weight: 500; font-size: var(--t-sub); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pg-facts dd small { font-family: var(--font); font-size: var(--t-fine); color: var(--ink-soft); }
+.pg-facts dd > span { display: block; font-size: var(--t-fine); line-height: 1.45; color: var(--ink-soft); }
+.pg-facts dd > .pg-na { font-size: var(--t-ui); color: var(--ink); }
+@media (min-width: 1100px) {
+  .pg-top, .pg-low { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); column-gap: var(--frame-gap); align-items: start; }
+  .pg-top > .kf { grid-column: 1; }
+  .pg-top > .pg-facts { grid-column: 2; grid-row: 1 / span 2; }
+  .pg-top > #compare { grid-column: 1; }
+}
+.pgp .pg-say { font-size: var(--t-sub); line-height: 1.5; color: var(--ink); max-width: 60ch; }
+.pgp .note { font-size: var(--t-ui); color: var(--ink-soft); }
+.pg-wrap { container: pg / inline-size; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: clip; margin: var(--sp-related) 0 0; }
+.pgp table.pg-cmp { margin: 0; width: 100%; }
+.pgp table.pg-cmp th[scope="row"] { font-weight: 600; color: var(--ink); text-align: left; background: none; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pgp table.pg-cmp tbody tr:last-child > * { border-bottom: 0; }
+.pg-cmp .pg-bar { width: 32%; padding-left: 0; padding-right: 0; }
+.pg-cmp tbody .pg-bar { position: relative; }
+.pg-cmp .pg-bar svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pg-ends { display: flex; justify-content: space-between; font-weight: 400; font-size: var(--t-fine); color: var(--ink-soft); }
+.pg-axis { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pg-band { fill: var(--brand-300); opacity: 0.55; }
+.pg-mid { stroke: var(--brand-500); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.pg-own { stroke: var(--ink); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.pg-d b { font-weight: 600; color: var(--ink); }
+.pgp .pg-key { font-size: var(--t-fine); color: var(--ink-soft); margin: 8px 0 var(--sp-related); }
+.pg-ki { display: inline-block; margin-right: 12px; }
+.pg-ki:last-child { margin-right: 0; }
+.pg-k { display: inline-block; vertical-align: -0.15em; height: 1em; margin-right: 4px; }
+.pg-k--own { width: 3px; background: var(--ink); }
+.pg-k--mid { width: 2px; background: var(--brand-500); }
+.pg-k--band { width: 1.4em; height: 0.7em; vertical-align: 0; background: var(--brand-300); opacity: 0.55; }
+/* The shared script copies headings onto stacked cells; this table says its units in words. */
+.pgp table.pg-cmp td::before { content: none; }
+@container pg (max-width: 38em) {
+  .pgp table.pg-cmp, .pgp table.pg-cmp tbody { display: block; }
+  .pgp table.pg-cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pgp table.pg-cmp tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); }
+  .pgp table.pg-cmp tbody tr:last-child { border-bottom: 0; }
+  .pgp table.pg-cmp th[scope="row"], .pgp table.pg-cmp td { display: block; border: 0; padding: 0; background: none; }
+  .pgp table.pg-cmp th[scope="row"] { grid-column: 1 / -1; }
+  .pgp table.pg-cmp .pg-bar { grid-column: 1 / -1; width: auto; height: auto; padding: 6px 0; }
+  .pg-cmp .pg-bar svg { position: static; height: 1.8em; }
+  .pgp table.pg-cmp td.num { text-align: left; }
+  .pgp table.pg-cmp td.pg-d { text-align: right; }
+}
+.pg-also { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.pgp .pg-also li { display: flex; justify-content: space-between; gap: 4px 16px; padding: 9px 0; margin: 0; border-bottom: 1px solid var(--line); font-size: var(--t-ui); line-height: 1.45; }
+.pg-also li > span { min-width: 0; overflow-wrap: break-word; }
+.pg-also b { font-weight: 600; text-align: right; flex: none; }
+.pgp #sources { max-width: 760px; }
+.pgp .rk-sub a { text-decoration: underline; text-underline-offset: 2px; }
+.pgp .rk-c .md-tag { margin-left: 0; white-space: nowrap; }
+.pgp .rk-wrap, .pgp .pg-also { margin-top: var(--sp-related); }
+.pgp .md-rank { margin: var(--sp-related) 0 0; }
+

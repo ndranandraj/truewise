@@ -257,7 +257,7 @@ def canonical_page(
         "    </div>\n",
         '    <section id="programs" aria-labelledby="programs-h" class="progs">\n',
         '      <h2 id="programs-h">Program earnings</h2>\n',
-        f"      <p>{intro}</p>\n",
+        f"      <p>{intro}{pl.program_links_note(rows)}</p>\n",
         _notes_aside(pl.program_notes(meta, c)),
         *table,
         "    </section>\n",

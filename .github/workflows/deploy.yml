@@ -55,6 +55,7 @@ jobs:
           python -m pipeline.build_majors_pages
           python -m pipeline.build_major_degree_pages
           python -m pipeline.build_rankings
+          python -m pipeline.build_program_pages
           python -m pipeline.build_lists
           python -m pipeline.build_stats_exposure
           python -m pipeline.build_fvtge

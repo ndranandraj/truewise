@@ -135,7 +135,8 @@ def _ctx(group):
         "shared_names": set(),
         "slugs": {"5138": "nursing"},
         "pages": rk.pages({KEY: group}, [FIELD]),
-        "profiles": {"900001": "college-one"},
+        "profiles": {"900001": "college-one", "900005": "college-five"},
+        "programs": {KEY: {"900001": "/college/college-one/nursing/bachelors/"}},
         "smallest": 16,
     }
 
@@ -216,10 +217,16 @@ def test_where_the_top_ten_is_one_place_the_national_page_says_so():
     assert " are in " not in br.care(spread, "3", None, True)
 
 
+def test_a_college_opens_its_page_for_the_program_where_it_has_one(texas, national):
+    for page in (texas, national):
+        assert '<a href="/college/college-one/nursing/bachelors/">College 900001</a>' in page
+        assert '<a href="/college/college-five/">College 900005</a>' in page, "no page of its own"
+
+
 def test_rows_give_the_figure_its_graduates_and_an_unknown_debt_in_words(texas):
     rows = re.findall(r"<tr><td class=\"num rk-r\">.*?</tr>", texas)
     assert len(rows) == 6
-    assert '<a href="/college/college-one/">College 900001</a>' in rows[0]
+    assert "College 900001</a>" in rows[0]
     assert "$90,000" in rows[0] and '>100<span class="rk-u"> graduates' in rows[0]
     assert "Alpha &lt;&amp; College" in rows[1], "names are escaped, and ties are by name"
     assert "not published" in rows[3] and "$0" not in rows[3]

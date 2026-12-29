@@ -23,6 +23,7 @@ from collections import Counter
 import duckdb
 
 from pipeline import build_careers as bc
+from pipeline import program_pages
 from pipeline.build_college_pages import (
     BASE,
     BEACON,
@@ -92,17 +93,26 @@ def _campuses(r: dict, st: str | None) -> str:
     return note
 
 
-def _college(r: dict, st: str | None, profiles: dict[str, str]) -> str:
+def _college(
+    r: dict, st: str | None, profiles: dict[str, str], programs: dict[str, str] | None = None
+) -> str:
+    """The college, linked to its page for this program where it has one, else to its profile."""
     c = r["at"]
     name = esc(c["name"])
     slug = profiles.get(c["unit"])
-    if slug:
-        name = f'<a href="/college/{esc(slug)}/">{name}</a>'
+    href = (programs or {}).get(c["unit"]) or (f"/college/{slug}/" if slug else None)
+    if href:
+        name = f'<a href="{esc(href)}">{name}</a>'
     lines = [x for x in (_where(c, st), _campuses(r, st)) if x]
     return name + "".join(f'<span class="rk-sub">{x}</span>' for x in lines)
 
 
-def table(ranked: list[dict], st: str | None, profiles: dict[str, str]) -> str:
+def table(
+    ranked: list[dict],
+    st: str | None,
+    profiles: dict[str, str],
+    programs: dict[str, str] | None = None,
+) -> str:
     """Rank, college, the figure, the graduates behind it, and debt. The words in .rk-u take the
     column headings' place where the rows are laid out without them (phones, enlarged text)."""
     body = []
@@ -114,7 +124,7 @@ def table(ranked: list[dict], st: str | None, profiles: dict[str, str]) -> str:
         )
         body.append(
             f'<tr><td class="num rk-r">{r["rank"]:,}</td>'
-            f'<td class="rk-c">{_college(r, st, profiles)}</td>'
+            f'<td class="rk-c">{_college(r, st, profiles, programs)}</td>'
             f'<td class="num rk-e">{money(r["e4"])}</td>'
             f'<td class="num rk-n">{int(r["n"]):,}<span class="rk-u"> graduates</span></td>'
             f'<td class="num rk-d">{debt}</td></tr>'
@@ -418,7 +428,7 @@ def ranking_page(cip: str, cred: str, st: str | None, group: dict, ctx: dict) ->
     <div class="rk-grid"><div class="rk-main">
       {care(ranked, cred, st, bool(states))}
       <div id="rk-tools"></div>
-      {table(ranked, st, profiles)}
+      {table(ranked, st, profiles, ctx["programs"].get((cip, cred)))}
       <script src="/assets/rankings.js"></script>
       {tie_note}
       {unranked(sel, st, profiles, nat, bool(states))}
@@ -454,12 +464,18 @@ def context(con) -> tuple[dict, dict]:
     fields = bc.build_fields(con)
     groups = load(con)
     names = {f["cip"]: f["name"] for f in fields}
+    profiles = profile_slugs(con)
+    # {(cip, cred): {UNITID: address}} for the programs with a page of their own.
+    programs: dict[tuple, dict[str, str]] = {}
+    for (unit, cip, cred), path in program_pages.available(con, profiles).items():
+        programs.setdefault((cip, cred), {})[unit] = path
     return groups, {
         "names": names,
         "shared_names": shared_short_names(names),
         "slugs": major_slugs(fields),
         "pages": pages(groups, fields),
-        "profiles": profile_slugs(con),
+        "profiles": profiles,
+        "programs": programs,
         "smallest": min(int(p["n"]) for g in groups.values() for p in g.values() if p["n"]),
     }
 
