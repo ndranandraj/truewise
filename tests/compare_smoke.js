@@ -123,19 +123,19 @@ const ck = (name, cond) => {
     ck(`${name}: ${e.pct}% of ${e.d} assessed, ${e.d} of ${e.total} could be assessed`,
       o.includes(`${e.pct}% |of ${e.d} assessed`) && o.includes(`|${e.d} of ${e.total}|`));
   }
-  ck("Baylor today: 96% of 51 assessed (was 97% of 64 counting graduate programs)", o.includes("96% |of 51 assessed"));
+  ck("Baylor on the November 2026 data: 98% of 52 assessed (99% of 69 counting graduate programs)", o.includes("98% |of 52 assessed"));
   ck("no pass-rate colouring", !/class="(good|bad)"/.test(els.cmp.innerHTML));
-  ck("net price averages 41,104 and 14,480", o.includes("$41,104") && o.includes("$14,480"));
-  ck("state thresholds 34,809 and 36,976", o.includes("$34,809") && o.includes("$36,976"));
-  ck("Pell 12% and 43%", o.includes("12%") && o.includes("43%"));
-  ck("completion 80% and 63%", o.includes("80%") && o.includes("63%"));
+  ck("net price averages 44,441 and 14,157", o.includes("$44,441") && o.includes("$14,157"));
+  ck("state thresholds 33,516 and 36,661", o.includes("$33,516") && o.includes("$36,661"));
+  ck("Pell 16% and 46%", o.includes("16%") && o.includes("46%"));
+  ck("completion 82% and 60%", o.includes("82%") && o.includes("60%"));
   ck("enrollment 14,785 and 13,631", o.includes("14,785") && o.includes("13,631"));
   ck("links to pre-rendered college page", /href="\/college\/baylor-university\//.test(els.cmp.innerHTML));
 
   els.income.value = "0"; // Under $30k
   render();
   o = txt();
-  ck("income selector reprices to under-30k (22,024 / 9,902)", o.includes("$22,024") && o.includes("$9,902"));
+  ck("income selector reprices to under-30k (45,498 / 9,227)", o.includes("$45,498") && o.includes("$9,227"));
   ck("row label switches to per-income", o.includes("Net price at this income"));
   els.income.value = "-1";
   render();
@@ -162,6 +162,24 @@ const ck = (name, cond) => {
     await add(thin.unitid);
     ck("school without net price shows 'not published'", txt().includes("not published"));
   }
+
+  // No state benchmark: no program there can be assessed, and the page must give that reason rather
+  // than a share, a zero or a claim that nothing was published.
+  const noBench = data.find((s) => s.threshold == null && s.n_ug_programs > 1);
+  global.location.search = `?schools=${noBench.unitid}`;
+  await applyFromUrl();
+  const nb = txt();
+  ck(
+    `no benchmark: 0 of ${noBench.n_ug_programs}, and the reason`,
+    nb.includes(`0 of ${noBench.n_ug_programs}| |none could be assessed: no state benchmark`) &&
+      nb.includes("no state benchmark") && !nb.includes("could be assessed;"),
+  );
+  // Row by row: "Hidden gem" can read "not assessed" too, so counting the words is not enough.
+  for (const label of ["Above the high-school line", "Below the high-school line"]) {
+    ck(`no benchmark: "${label}" reads not assessed`, nb.includes(`|${label}|not assessed|`));
+  }
+  global.location.search = "?schools=110538";
+  await applyFromUrl();
 
   // Escaping, observed: a school name containing "&" must render as "&amp;", not raw.
   const amp = data.find((s) => (s.name || "").includes("&") && s.n_pass + s.n_fail >= 1);

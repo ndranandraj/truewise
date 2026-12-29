@@ -1,395 +1,424 @@
 {
   "generated_from": "College Scorecard Field-of-Study + Institution (most recent)",
-  "programs_total": 227980,
-  "programs_decided": 60202,
-  "programs_insufficient_data": 167778,
-  "programs_fail_earnings_premium": 5396,
-  "programs_pass_earnings_premium": 54806,
-  "fail_rate_among_decided": 0.0896,
+  "population": "undergraduate programs (certificates, associate's, bachelor's), each counted once per OPEID6 x 4-digit CIP x credential",
+  "programs_total": 146686,
+  "programs_with_earnings": 43679,
+  "programs_decided": 42429,
+  "programs_insufficient_data": 104257,
+  "programs_fail_earnings_premium": 3891,
+  "programs_pass_earnings_premium": 38538,
+  "fail_rate_among_decided": 0.0917,
+  "median_premium_among_decided": 0.5367,
+  "four_year_only": {
+    "decided": 37158,
+    "fails": 2637,
+    "fail_rate": 0.071
+  },
+  "fails_on_1yr_fallback": 1254,
+  "cosmetology_1204": {
+    "fails": 943,
+    "decided": 985,
+    "fail_rate": 0.9574
+  },
+  "fail_rate_poststratified_all_programs": 0.104516,
+  "fail_rate_weighted_by_graduates": 0.093726,
+  "reference": {
+    "all_credentials": {
+      "programs_total": 213613,
+      "decided": 57058,
+      "fails": 3984,
+      "fail_rate": 0.0698
+    },
+    "graduate_credentials": {
+      "decided": 14629,
+      "fails": 93
+    },
+    "per_campus_rows_before_2026_09_correction": {
+      "rows_total": 223587,
+      "decided": 62820,
+      "fails": 4903,
+      "fail_rate": 0.078
+    },
+    "decided_programs_shared_by_several_campuses": 2445
+  },
   "by_state": [
     {
       "state": "CA",
-      "fails": 592,
-      "decided": 4684,
-      "fail_rate": 0.1264
-    },
-    {
-      "state": "TX",
-      "fails": 383,
-      "decided": 3748,
-      "fail_rate": 0.1022
+      "fails": 435,
+      "decided": 3266,
+      "fail_rate": 0.1332
     },
     {
       "state": "FL",
-      "fails": 339,
-      "decided": 2700,
-      "fail_rate": 0.1256
+      "fails": 260,
+      "decided": 1920,
+      "fail_rate": 0.1354
+    },
+    {
+      "state": "TX",
+      "fails": 237,
+      "decided": 2680,
+      "fail_rate": 0.0884
     },
     {
       "state": "NY",
-      "fails": 284,
-      "decided": 3981,
-      "fail_rate": 0.0713
+      "fails": 195,
+      "decided": 2834,
+      "fail_rate": 0.0688
     },
     {
       "state": "OH",
-      "fails": 248,
-      "decided": 2929,
-      "fail_rate": 0.0847
+      "fails": 167,
+      "decided": 1804,
+      "fail_rate": 0.0926
     },
     {
       "state": "PA",
-      "fails": 211,
-      "decided": 3457,
-      "fail_rate": 0.061
-    },
-    {
-      "state": "GA",
-      "fails": 176,
-      "decided": 1663,
-      "fail_rate": 0.1058
+      "fails": 147,
+      "decided": 2146,
+      "fail_rate": 0.0685
     },
     {
       "state": "NC",
-      "fails": 166,
-      "decided": 1916,
-      "fail_rate": 0.0866
+      "fails": 124,
+      "decided": 1475,
+      "fail_rate": 0.0841
     },
     {
-      "state": "LA",
-      "fails": 164,
-      "decided": 891,
-      "fail_rate": 0.1841
-    },
-    {
-      "state": "MI",
-      "fails": 161,
-      "decided": 1800,
-      "fail_rate": 0.0894
+      "state": "GA",
+      "fails": 123,
+      "decided": 1193,
+      "fail_rate": 0.1031
     },
     {
       "state": "TN",
-      "fails": 159,
-      "decided": 1284,
-      "fail_rate": 0.1238
-    },
-    {
-      "state": "VA",
-      "fails": 141,
-      "decided": 1570,
-      "fail_rate": 0.0898
-    },
-    {
-      "state": "IL",
-      "fails": 140,
-      "decided": 2209,
-      "fail_rate": 0.0634
-    },
-    {
-      "state": "MA",
-      "fails": 139,
-      "decided": 1815,
-      "fail_rate": 0.0766
-    },
-    {
-      "state": "KY",
-      "fails": 129,
-      "decided": 989,
-      "fail_rate": 0.1304
+      "fails": 123,
+      "decided": 952,
+      "fail_rate": 0.1292
     },
     {
       "state": "CO",
-      "fails": 125,
-      "decided": 957,
-      "fail_rate": 0.1306
+      "fails": 116,
+      "decided": 731,
+      "fail_rate": 0.1587
     },
     {
-      "state": "WI",
-      "fails": 121,
-      "decided": 1486,
-      "fail_rate": 0.0814
+      "state": "MA",
+      "fails": 109,
+      "decided": 1241,
+      "fail_rate": 0.0878
     },
     {
-      "state": "WA",
-      "fails": 108,
-      "decided": 1046,
-      "fail_rate": 0.1033
+      "state": "VA",
+      "fails": 104,
+      "decided": 1120,
+      "fail_rate": 0.0929
+    },
+    {
+      "state": "LA",
+      "fails": 96,
+      "decided": 636,
+      "fail_rate": 0.1509
+    },
+    {
+      "state": "IL",
+      "fails": 95,
+      "decided": 1569,
+      "fail_rate": 0.0605
+    },
+    {
+      "state": "KY",
+      "fails": 93,
+      "decided": 844,
+      "fail_rate": 0.1102
+    },
+    {
+      "state": "MI",
+      "fails": 90,
+      "decided": 1375,
+      "fail_rate": 0.0655
     },
     {
       "state": "MO",
-      "fails": 107,
-      "decided": 1347,
-      "fail_rate": 0.0794
+      "fails": 87,
+      "decided": 1007,
+      "fail_rate": 0.0864
     },
     {
-      "state": "NJ",
-      "fails": 96,
-      "decided": 1383,
-      "fail_rate": 0.0694
-    },
-    {
-      "state": "IN",
-      "fails": 93,
-      "decided": 1340,
-      "fail_rate": 0.0694
-    },
-    {
-      "state": "SC",
-      "fails": 90,
-      "decided": 866,
-      "fail_rate": 0.1039
-    },
-    {
-      "state": "AZ",
-      "fails": 88,
-      "decided": 1150,
-      "fail_rate": 0.0765
-    },
-    {
-      "state": "MN",
-      "fails": 82,
-      "decided": 1536,
-      "fail_rate": 0.0534
-    },
-    {
-      "state": "OK",
-      "fails": 76,
-      "decided": 753,
-      "fail_rate": 0.1009
+      "state": "WI",
+      "fails": 85,
+      "decided": 1159,
+      "fail_rate": 0.0733
     },
     {
       "state": "UT",
-      "fails": 75,
-      "decided": 593,
-      "fail_rate": 0.1265
+      "fails": 84,
+      "decided": 506,
+      "fail_rate": 0.166
+    },
+    {
+      "state": "WA",
+      "fails": 81,
+      "decided": 757,
+      "fail_rate": 0.107
+    },
+    {
+      "state": "AZ",
+      "fails": 70,
+      "decided": 706,
+      "fail_rate": 0.0992
     },
     {
       "state": "MS",
-      "fails": 72,
-      "decided": 591,
-      "fail_rate": 0.1218
+      "fails": 69,
+      "decided": 479,
+      "fail_rate": 0.1441
+    },
+    {
+      "state": "SC",
+      "fails": 66,
+      "decided": 718,
+      "fail_rate": 0.0919
+    },
+    {
+      "state": "MN",
+      "fails": 63,
+      "decided": 1178,
+      "fail_rate": 0.0535
+    },
+    {
+      "state": "NJ",
+      "fails": 61,
+      "decided": 880,
+      "fail_rate": 0.0693
     },
     {
       "state": "IA",
-      "fails": 71,
-      "decided": 883,
-      "fail_rate": 0.0804
+      "fails": 55,
+      "decided": 744,
+      "fail_rate": 0.0739
     },
     {
-      "state": "OR",
-      "fails": 66,
-      "decided": 706,
-      "fail_rate": 0.0935
+      "state": "IN",
+      "fails": 52,
+      "decided": 980,
+      "fail_rate": 0.0531
     },
     {
       "state": "MD",
-      "fails": 61,
-      "decided": 854,
-      "fail_rate": 0.0714
+      "fails": 52,
+      "decided": 592,
+      "fail_rate": 0.0878
     },
     {
-      "state": "AL",
-      "fails": 58,
-      "decided": 872,
-      "fail_rate": 0.0665
-    },
-    {
-      "state": "PR",
-      "fails": 55,
-      "decided": 802,
-      "fail_rate": 0.0686
-    },
-    {
-      "state": "CT",
-      "fails": 54,
-      "decided": 1081,
-      "fail_rate": 0.05
-    },
-    {
-      "state": "AR",
+      "state": "OR",
       "fails": 50,
-      "decided": 644,
-      "fail_rate": 0.0776
-    },
-    {
-      "state": "KS",
-      "fails": 45,
-      "decided": 720,
-      "fail_rate": 0.0625
+      "decided": 473,
+      "fail_rate": 0.1057
     },
     {
       "state": "ID",
-      "fails": 44,
-      "decided": 362,
-      "fail_rate": 0.1215
+      "fails": 47,
+      "decided": 334,
+      "fail_rate": 0.1407
+    },
+    {
+      "state": "OK",
+      "fails": 46,
+      "decided": 612,
+      "fail_rate": 0.0752
+    },
+    {
+      "state": "AR",
+      "fails": 45,
+      "decided": 546,
+      "fail_rate": 0.0824
+    },
+    {
+      "state": "AL",
+      "fails": 43,
+      "decided": 612,
+      "fail_rate": 0.0703
+    },
+    {
+      "state": "CT",
+      "fails": 43,
+      "decided": 503,
+      "fail_rate": 0.0855
+    },
+    {
+      "state": "KS",
+      "fails": 28,
+      "decided": 500,
+      "fail_rate": 0.056
     },
     {
       "state": "WV",
-      "fails": 42,
-      "decided": 502,
-      "fail_rate": 0.0837
-    },
-    {
-      "state": "NV",
-      "fails": 39,
-      "decided": 287,
-      "fail_rate": 0.1359
-    },
-    {
-      "state": "RI",
-      "fails": 33,
-      "decided": 373,
-      "fail_rate": 0.0885
-    },
-    {
-      "state": "NM",
-      "fails": 31,
-      "decided": 355,
-      "fail_rate": 0.0873
-    },
-    {
-      "state": "ME",
-      "fails": 26,
-      "decided": 300,
-      "fail_rate": 0.0867
-    },
-    {
-      "state": "NE",
-      "fails": 24,
-      "decided": 490,
-      "fail_rate": 0.049
+      "fails": 28,
+      "decided": 375,
+      "fail_rate": 0.0747
     },
     {
       "state": "NH",
-      "fails": 23,
-      "decided": 391,
-      "fail_rate": 0.0588
+      "fails": 26,
+      "decided": 290,
+      "fail_rate": 0.0897
     },
     {
-      "state": "DC",
-      "fails": 18,
-      "decided": 382,
-      "fail_rate": 0.0471
+      "state": "NE",
+      "fails": 25,
+      "decided": 355,
+      "fail_rate": 0.0704
     },
     {
-      "state": "SD",
-      "fails": 17,
-      "decided": 297,
-      "fail_rate": 0.0572
+      "state": "NV",
+      "fails": 21,
+      "decided": 193,
+      "fail_rate": 0.1088
     },
     {
-      "state": "AK",
-      "fails": 13,
-      "decided": 89,
-      "fail_rate": 0.1461
+      "state": "ME",
+      "fails": 20,
+      "decided": 261,
+      "fail_rate": 0.0766
     },
     {
       "state": "VT",
-      "fails": 13,
-      "decided": 221,
-      "fail_rate": 0.0588
-    },
-    {
-      "state": "WY",
-      "fails": 12,
-      "decided": 109,
-      "fail_rate": 0.1101
-    },
-    {
-      "state": "HI",
-      "fails": 11,
-      "decided": 151,
-      "fail_rate": 0.0728
+      "fails": 19,
+      "decided": 167,
+      "fail_rate": 0.1138
     },
     {
       "state": "ND",
-      "fails": 10,
-      "decided": 272,
-      "fail_rate": 0.0368
+      "fails": 15,
+      "decided": 190,
+      "fail_rate": 0.0789
     },
     {
-      "state": "MT",
-      "fails": 8,
-      "decided": 184,
-      "fail_rate": 0.0435
+      "state": "AK",
+      "fails": 14,
+      "decided": 78,
+      "fail_rate": 0.1795
+    },
+    {
+      "state": "RI",
+      "fails": 13,
+      "decided": 267,
+      "fail_rate": 0.0487
+    },
+    {
+      "state": "WY",
+      "fails": 13,
+      "decided": 101,
+      "fail_rate": 0.1287
+    },
+    {
+      "state": "HI",
+      "fails": 12,
+      "decided": 127,
+      "fail_rate": 0.0945
+    },
+    {
+      "state": "NM",
+      "fails": 12,
+      "decided": 232,
+      "fail_rate": 0.0517
+    },
+    {
+      "state": "SD",
+      "fails": 12,
+      "decided": 246,
+      "fail_rate": 0.0488
     },
     {
       "state": "DE",
+      "fails": 8,
+      "decided": 143,
+      "fail_rate": 0.0559
+    },
+    {
+      "state": "MT",
       "fails": 7,
-      "decided": 191,
-      "fail_rate": 0.0366
+      "decided": 149,
+      "fail_rate": 0.047
+    },
+    {
+      "state": "DC",
+      "fails": 5,
+      "decided": 183,
+      "fail_rate": 0.0273
     }
   ],
   "highest_fail_rate_fields": [
     {
-      "cip2": "12",
+      "cip": "1204",
       "example": "Cosmetology and Related Personal Grooming Services.",
-      "fails": 1178,
-      "decided": 1377,
-      "fail_rate": 0.8555
+      "fails": 943,
+      "decided": 985,
+      "fail_rate": 0.9574
     },
     {
-      "cip2": "10",
-      "example": "Audiovisual Communications Technologies/Technicians.",
-      "fails": 74,
-      "decided": 184,
-      "fail_rate": 0.4022
+      "cip": "5135",
+      "example": "Somatic Bodywork and Related Therapeutic Services.",
+      "fails": 166,
+      "decided": 181,
+      "fail_rate": 0.9171
     },
     {
-      "cip2": "50",
-      "example": "Music.",
-      "fails": 571,
-      "decided": 2365,
-      "fail_rate": 0.2414
+      "cip": "5204",
+      "example": "Business Operations Support and Assistant Services.",
+      "fails": 68,
+      "decided": 123,
+      "fail_rate": 0.5528
     },
     {
-      "cip2": "19",
+      "cip": "1003",
+      "example": "Graphic Communications.",
+      "fails": 39,
+      "decided": 100,
+      "fail_rate": 0.39
+    },
+    {
+      "cip": "1907",
       "example": "Human Development, Family Studies, and Related Services.",
-      "fails": 144,
-      "decided": 653,
-      "fail_rate": 0.2205
+      "fails": 119,
+      "decided": 329,
+      "fail_rate": 0.3617
     },
     {
-      "cip2": "38",
-      "example": "Philosophy.",
-      "fails": 38,
-      "decided": 178,
-      "fail_rate": 0.2135
+      "cip": "1205",
+      "example": "Culinary Arts and Related Services.",
+      "fails": 68,
+      "decided": 193,
+      "fail_rate": 0.3523
     },
     {
-      "cip2": "01",
-      "example": "Applied Horticulture and Horticultural Business Services.",
-      "fails": 112,
-      "decided": 806,
-      "fail_rate": 0.139
+      "cip": "5005",
+      "example": "Drama/Theatre Arts and Stagecraft.",
+      "fails": 100,
+      "decided": 302,
+      "fail_rate": 0.3311
     },
     {
-      "cip2": "51",
-      "example": "Registered Nursing, Nursing Administration, Nursing Research and Clinical Nursing.",
-      "fails": 1559,
-      "decided": 12456,
-      "fail_rate": 0.1252
+      "cip": "5108",
+      "example": "Allied Health and Medical Assisting Services.",
+      "fails": 255,
+      "decided": 898,
+      "fail_rate": 0.284
     },
     {
-      "cip2": "16",
-      "example": "Romance Languages, Literatures, and Linguistics.",
-      "fails": 53,
-      "decided": 468,
-      "fail_rate": 0.1132
+      "cip": "5007",
+      "example": "Fine and Studio Arts.",
+      "fails": 128,
+      "decided": 481,
+      "fail_rate": 0.2661
     },
     {
-      "cip2": "46",
-      "example": "Building/Construction Finishing, Management, and Inspection.",
-      "fails": 38,
-      "decided": 369,
-      "fail_rate": 0.103
-    },
-    {
-      "cip2": "05",
-      "example": "Area Studies.",
-      "fails": 23,
-      "decided": 227,
-      "fail_rate": 0.1013
+      "cip": "5006",
+      "example": "Film/Video and Photographic Arts.",
+      "fails": 48,
+      "decided": 189,
+      "fail_rate": 0.254
     }
   ]
 }

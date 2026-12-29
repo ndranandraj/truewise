@@ -10,6 +10,8 @@ build_canonical_profiles.py assembles these around the program table:
   sources_section  sources and the three no-verdict states defined
   rail             "On this page" and "At a glance", shown from 1200px
 
+About the college and Colleges to compare are in pipeline/profile_basics.py.
+
 The headline counts undergraduate programs, as the site's headline does. Three reasons a program
 has no verdict are kept apart throughout: no state benchmark, earnings not published, nothing
 reported.
@@ -53,8 +55,9 @@ def plural(n: int, word: str, many: str | None = None) -> str:
     return f"{n:,} {word if n == 1 else (many or word + 's')}"
 
 
-def rest_line(c: dict, n_rest: int) -> str:
-    """What the programs without a verdict are, in the three states kept apart."""
+def rest_line(c: dict, n_rest: int, every: bool = False) -> str:
+    """What the programs without a verdict are, in the three states kept apart. every: the college
+    has no verdict at all, so these are all of its programs and there are no "others"."""
     parts = []
     if c["insufficient"]:
         parts.append((c["insufficient"], "no earnings published"))
@@ -66,10 +69,74 @@ def rest_line(c: dict, n_rest: int) -> str:
         return ""
     if len(parts) == 1:
         verb = "has" if n_rest == 1 else "have"
-        other = "The other one" if n_rest == 1 else f"The other {n_rest:,}"
-        return f"{other} {verb} {parts[0][1]}."
+        if every:
+            who = "It" if n_rest == 1 else f"All {n_rest:,}"
+        else:
+            who = "The other one" if n_rest == 1 else f"The other {n_rest:,}"
+        return f"{who} {verb} {parts[0][1]}."
     listed = [f"{n:,} with {what}" for n, what in parts]
-    return f"The other {n_rest:,}: " + ", ".join(listed[:-1]) + " and " + listed[-1] + "."
+    who = "Of all" if every else "The other"
+    return f"{who} {n_rest:,}: " + ", ".join(listed[:-1]) + " and " + listed[-1] + "."
+
+
+# One line under the verdict box, pointing at the explainer (/earnings-test/, Prototype K2, approved
+# 14 November 2026). Which line depends on what the box compared, so it never calls a comparison the
+# federal test when it is not: undergraduate verdicts are the test's comparison, made by Truewise on
+# published earnings; graduate programs are tested against bachelor's degree holders, which the box
+# does not do; and a profile with no verdict gets the link without any claim about its programs.
+_RULE_LINK = '<a href="/earnings-test/">What the test is</a>'
+RULE_UNDERGRADUATE = (
+    "This is the comparison the federal earnings test makes for undergraduate programs. It is "
+    "Truewise&rsquo;s calculation on published earnings, not the Department of Education&rsquo;s "
+    "result."
+)
+RULE_GRADUATE = (
+    "The federal earnings test compares graduate programs with bachelor&rsquo;s degree holders."
+)
+RULE_NO_VERDICT = (
+    "The federal earnings test compares an undergraduate program&rsquo;s graduates with high-school "
+    "graduates."
+)
+
+
+def undergrad(rows: list[dict]) -> list[dict]:
+    """Certificates, associate's and bachelor's: the programs the national headline counts. Every
+    row the build makes carries the flag (build_profile_pilot._row_from); a row made by hand without
+    it (test fixtures) falls back to "not graduate", the rule before November 2026."""
+    return [r for r in rows if r.get("undergrad", not r.get("grad"))]
+
+
+def headline_rows(rows: list[dict]) -> tuple[list[dict], bool]:
+    """The rows a profile's headline counts, and whether they are its undergraduate programs.
+
+    Undergraduate programs where any has a verdict, as the national headline; otherwise every
+    credential program (so graduate verdicts, labelled as such), never the non-credential ones
+    (CREDLEV 99: teacher certification, preparatory coursework), which no headline counts. On the
+    June 2026 data profiles counted those as undergraduate (95 profiles; correction on /updates/).
+    ED's November 2026 file lists none, so this changes no page until a release lists them again.
+    The search card (build_site), the share image and the search description use this too."""
+    ug = undergrad(rows)
+    if counts(ug)["decided"]:
+        return ug, True
+    credentialed = [r for r in rows if not r.get("noncredential")]
+    if not counts(credentialed)["decided"] and counts(rows)["decided"]:
+        # No such profile today. Its summary would say ED publishes no earnings for the school's
+        # programs, which would be false, so the build stops rather than print it.
+        raise SystemExit("profile_layout: a profile's only verdicts are non-credential programs")
+    return credentialed, False
+
+
+def rule_line(rows: list[dict]) -> str:
+    """The sentence about the federal test that fits this profile's summary box."""
+    ug = undergrad(rows)
+    if counts(ug)["decided"]:
+        text = RULE_UNDERGRADUATE
+    elif counts(headline_rows(rows)[0])["decided"] or not ug:
+        # Verdicts on graduate programs only, or a school that lists graduate programs only.
+        text = RULE_GRADUATE
+    else:
+        text = RULE_NO_VERDICT
+    return f'<p class="sum__rule">{text} {_RULE_LINK}</p>'
 
 
 def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
@@ -84,10 +151,8 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
     line = f"a typical {st} high-school graduate" if st else "a typical high-school graduate"
     bench_txt = f" (about {money(bench)} a year)" if bench is not None else ""
     all_c = counts(rows)
-    ug = [r for r in rows if not r.get("grad")]
-    ug_c = counts(ug)
-    scoped = ug_c["decided"] > 0
-    c = ug_c if scoped else all_c
+    scope, scoped = headline_rows(rows)
+    c = counts(scope) if counts(scope)["decided"] else all_c
     kind = "undergraduate programs" if scoped else "programs"
     total = c["total"]
 
@@ -110,10 +175,16 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
                 f"{plural(c['one_year'], 'verdict')} use{'s' if c['one_year'] == 1 else ''} "
                 "1-year earnings, an earlier career stage."
             )
-        n_grad = all_c["total"] - ug_c["total"]
+        n_grad = sum(1 for r in rows if r.get("grad"))
         if scoped and n_grad:
             qual.append(f"The {n_grad:,} graduate programs are in the table.")
-        if not scoped and all_c["grad_decided"]:
+        n_nc = sum(1 for r in rows if r.get("noncredential"))
+        if n_nc:
+            qual.append(
+                f"The {plural(n_nc, 'non-credential program')} (teacher certification, preparatory "
+                f"coursework) {'is' if n_nc == 1 else 'are'} in the table, outside this count."
+            )
+        if not scoped and c["grad_decided"]:
             qual.append(
                 "These are graduate programs, compared with the high-school line, which is not "
                 "the federal test for them."
@@ -128,10 +199,19 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
                 else "ED&rsquo;s current institution file has no record of the school, often a sign "
                 "it has closed or merged"
             )
+            whose = (
+                f"{name}&rsquo;s one program"
+                if total == 1
+                else f"{c['nobench']:,} of {name}&rsquo;s {total:,} programs"
+            )
             text = (
-                f"ED publishes graduate earnings for {c['nobench']:,} of {name}&rsquo;s "
-                f"{total:,} programs, but there is no state high-school benchmark to compare them "
-                f"with: {why}."
+                f"ED publishes graduate earnings for {whose}, but there is no state high-school "
+                f"benchmark to compare them with: {why}."
+            )
+        elif reported and total == 1:
+            text = (
+                f"ED reports {name}&rsquo;s one program, but publishes no graduate earnings for it, "
+                "so it cannot be compared with the high-school line."
             )
         elif reported:
             text = (
@@ -139,16 +219,15 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
                 "earnings for none of them, so none can be compared with the high-school line."
             )
         else:
+            many = total != 1
             text = (
-                f"ED lists {total:,} programs for {name} but reports no graduate counts, earnings "
-                "or debt for any of them."
+                f"ED lists {f'{total:,} programs' if many else 'one program'} for {name} but reports "
+                f"no graduate counts, earnings or debt for {'any of them' if many else 'it'}."
             )
         qual = []
         if c["nobench"] or reported:
             qual.append(f"<b>0 of {total:,} programs could be assessed.</b>")
-            qual.append(
-                rest_line(c, total).replace(f"The other {total:,}", "Of all " + f"{total:,}", 1)
-            )
+            qual.append(rest_line(c, total, every=True))
         qual.append(
             "This describes what ED published, not how the school&rsquo;s programs perform."
         )
@@ -171,8 +250,47 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
         f'      <p class="kf__text">{text}</p>\n'
         f'      <p class="kf__qual">{" ".join(qual)}</p>\n'
         "    </div>\n"
+        f"    {rule_line(rows)}\n"
         f"    {cost}\n"
     )
+
+
+# The years the cost total starts at follow the school's usual undergraduate credential (audit V19:
+# a certificate school shown "over 4 years" overstated the cost fourfold). Only these three have a
+# set length. Non-credential programs (ED level 99) and any other label do not count towards the
+# usual credential, so they never bring a length of their own.
+CRED_YEARS = {
+    "Undergraduate Certificate or Diploma": 1,
+    "Associate's Degree": 2,
+    "Bachelor's Degree": 4,
+}
+
+
+def default_years(rows: list[dict]) -> int:
+    """The cost section's starting years: the length of the undergraduate credential the school
+    lists the most programs in.
+
+    A tie used to go to whichever credential a Python set yielded first, which follows the
+    per-process string hash, so two builds of the same data could start the same page at different
+    years (found 11 October 2026). A tie now goes to the credential with more reported completions
+    (IPEDS award counts), compared only when every tied program reports one: a missing count is not
+    read as zero. Otherwise, or on equal completions, the shorter credential. With no credential of
+    set length, 1 year, so the total equals the yearly price."""
+    ug = [r for r in rows if not r.get("grad") and r.get("credential") in CRED_YEARS]
+    if not ug:
+        return 1
+    n: dict[str, int] = {}
+    for r in ug:
+        n[r["credential"]] = n.get(r["credential"], 0) + 1
+    top = max(n.values())
+    tied = sorted((c for c, k in n.items() if k == top), key=CRED_YEARS.__getitem__)
+    if len(tied) == 1:
+        return CRED_YEARS[tied[0]]
+    done = {c: [r.get("completers") for r in ug if r["credential"] == c] for c in tied}
+    if any(v is None for vals in done.values() for v in vals):
+        return CRED_YEARS[tied[0]]
+    most = max(sum(vals) for vals in done.values())
+    return min(CRED_YEARS[c] for c in tied if sum(done[c]) == most)
 
 
 def cost_section(meta: dict, rows: list[dict], net_price) -> str:
@@ -190,9 +308,7 @@ def cost_section(meta: dict, rows: list[dict], net_price) -> str:
         )
     brackets = list(net_price.get("brackets") or [None] * 5)
     avg = net_price.get("avg")
-    ug = [r["credential"] for r in rows if not r.get("grad")]
-    common = max(set(ug), key=ug.count) if ug else None
-    years = {"Undergraduate Certificate or Diploma": 1, "Associate's Degree": 2}.get(common, 4)
+    years = default_years(rows)
     band_opts = "".join(
         f'<option value="{i}"{"" if b is not None else " disabled"}>'
         f"{lab if b is not None else lab + ' (not reported)'}</option>"
@@ -226,6 +342,19 @@ def cost_section(meta: dict, rows: list[dict], net_price) -> str:
         if neg
         else ""
     )
+    # 254 schools in the November 2026 release, up from 154: Baylor's under-$30k band reads $45,498
+    # beside $24,146 for the next band. It is ED's figure and is shown as published, with a word.
+    low, next_up = brackets[0], brackets[1]
+    uneven = (
+        low is not None and next_up is not None and low > next_up * 1.25 and low - next_up > 2000
+    )
+    uneven_note = (
+        f'<p class="cost__assume">ED reports a higher net price for the lowest income band than for '
+        f"the next one up ({money(low)} against {money(next_up)}). That is unusual, but it is what ED "
+        "reports, so check it with the school&rsquo;s own net price calculator.</p>"
+        if uneven
+        else ""
+    )
     data = {"brackets": brackets, "avg": avg, "labels": NP_LABELS}
     return f"""    <section id="cost" aria-labelledby="cost-h">
       <h2 id="cost-h">What it would cost</h2>
@@ -246,6 +375,7 @@ def cost_section(meta: dict, rows: list[dict], net_price) -> str:
         is not a quote or a prediction: it leaves out interest, price rises and the chance of taking
         longer to finish.</p>
       {neg_note}
+      {uneven_note}
       <details class="more"><summary>Net price for every income band</summary>
         <div class="tscroll" tabindex="0" role="region" aria-label="Net price by family income"><table class="t"><thead><tr><th>Family income</th><th class="num">Net price per year</th></tr></thead><tbody>{rows_html}</tbody></table></div>
         <p class="chart-src">College Scorecard, release {release}. Bands with no figure were not reported by the school.</p>
@@ -337,7 +467,25 @@ def sources_section(meta: dict, bench) -> str:
 NAV = [("cost", "Cost"), ("programs", "Programs"), ("sources", "Sources")]
 
 
-def rail(meta: dict, c: dict, net_price) -> str:
+def nav_items(
+    about: bool = False, compare: bool = False, same: bool = False
+) -> list[tuple[str, str]]:
+    """The section links, in page order. About the college and Colleges to compare (November
+    2026) are on every live profile; a page built without them keeps the three it always had.
+    The same programs at other colleges (pipeline/same_programs.py) comes first where it is
+    served: profiles with no undergraduate verdict."""
+    items = [("elsewhere", "Same programs")] if same else []
+    items.append(("cost", "Cost"))
+    if about:
+        items.append(("about", "About"))
+    items.append(("programs", "Programs"))
+    if compare:
+        items.append(("compare", "Compare"))
+    items.append(("sources", "Sources"))
+    return items
+
+
+def rail(meta: dict, c: dict, net_price, nav: list[tuple[str, str]] | None = None) -> str:
     where = ", ".join(p for p in (meta.get("city"), state_label(meta["state"])) if p)
     facts = [("Location", where)]
     if meta.get("control"):
@@ -352,7 +500,7 @@ def rail(meta: dict, c: dict, net_price) -> str:
     )
     facts.append(("Data", f"College Scorecard, {_consts()[1]}"))
     dl = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in facts)
-    links = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in NAV)
+    links = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in nav or NAV)
     return (
         f'    <aside class="rail" aria-label="{esc(meta["name"])} at a glance"><div class="rail__inner">'
         f"<h2>On this page</h2><ul>{links}</ul>"

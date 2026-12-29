@@ -27,6 +27,7 @@ from pipeline.build_college_pages import (
     esc,
     head,
     known_state,
+    sectnav_script,
     slugify,
     state_label,
 )
@@ -37,13 +38,14 @@ from pipeline.build_profile_pilot import (
     _island_json,
     _rows_for,
     _static_row,
+    for_page,
 )
 from pipeline.config import ROOT
 
 PARQUET = ROOT / "published" / "value_check.parquet"
 OUT = ROOT / "staging"
 # College Scorecard release the value_check parquet was built from (matches the live source line).
-SCORECARD_RELEASE = "2026-06-10"
+SCORECARD_RELEASE = "2026-11-02"
 
 
 INSTITUTIONS = ROOT / "published" / "institutions.parquet"
@@ -61,10 +63,9 @@ NP_LABELS = ["Under $30k", "$30k to $48k", "$48k to $75k", "$75k to $110k", "$11
 
 
 def _benchmark(con, unitid: str):
-    row = con.sql(
+    return con.sql(
         f"SELECT max(earnings_threshold_state) AS t FROM '{PARQUET}' WHERE unitid = '{unitid}'"
-    ).fetchone()
-    return row[0] if row else None
+    ).fetchall()[0][0]
 
 
 def _net_price(con, unitid: str) -> dict | None:
@@ -72,14 +73,18 @@ def _net_price(con, unitid: str) -> dict | None:
     summary page). Returns None when the school reports no net price."""
     if not INSTITUTIONS.exists():
         return None
-    row = con.sql(
-        f"""SELECT net_price_avg, net_price_0_30k, net_price_30_48k, net_price_48_75k,
+    rows = (
+        con.sql(
+            f"""SELECT net_price_avg, net_price_0_30k, net_price_30_48k, net_price_48_75k,
                    net_price_75_110k, net_price_110k_plus
             FROM '{INSTITUTIONS}' WHERE unitid = '{unitid}'"""
-    ).fetchone()
-    if not row:
+        )
+        .limit(1)
+        .fetchall()
+    )
+    if not rows:
         return None
-    avg, *brackets = (None if v is None else round(float(v)) for v in row)
+    avg, *brackets = (None if v is None else round(float(v)) for v in rows[0])
     if avg is None and not any(b is not None for b in brackets):
         return None
     return {"avg": avg, "brackets": brackets}
@@ -91,10 +96,6 @@ REPORT_URL = (
 )
 
 
-def loc_text(meta: dict, st_name: str) -> str:
-    return f"{meta['city']}, {st_name}" if meta.get("city") else st_name
-
-
 def canonical_page(
     meta: dict,
     rows: list[dict],
@@ -102,12 +103,24 @@ def canonical_page(
     benchmark,
     threshold: int,
     net_price: dict | None = None,
+    about: str = "",
+    compare: str = "",
+    elsewhere: str = "",
+    description: str | None = None,
 ) -> tuple[str, str | None]:
     """The college profile (profile release, 30 September 2026: design plan Prototype B).
 
     Summary, cost, programs and sources, with the section links sticky on phones and the side rail
     from 1200px. Every figure in the summary counts undergraduate programs, as the site's headline
-    does; graduate comparisons stay in the table, labelled."""
+    does; graduate comparisons stay in the table, labelled.
+
+    about and compare are the two sections from pipeline/profile_basics.py, already rendered:
+    About the college goes after Cost, beside the rail; Colleges to compare after Programs. The
+    live build passes both for every profile.
+
+    elsewhere is the same programs at other colleges in the state (pipeline/same_programs.py),
+    already rendered: the first section, before Cost, on profiles with no undergraduate verdict."""
+    from pipeline import profile_copy as pc
     from pipeline import profile_layout as pl
 
     name = meta["name"]
@@ -118,56 +131,13 @@ def canonical_page(
     c = pl.counts(rows)
     decided = c["decided"]
     located = known_state(st)
-    where = ", ".join(p for p in (meta.get("city"), st) if p) if located else ""
-    at_where = f"{name} in {where}" if where else name
     of_state = f"{st_name} " if located else ""
 
-    # The size clause separates the last colliding descriptions: same-named campuses differ in
-    # programs reported or recent graduates, never a fabricated suffix (see git history).
-    grads = sum(r.get("completers") or 0 for r in rows)
-    size = f"Reports {total} program{'' if total == 1 else 's'}"
-    if grads:
-        size += f" and {int(grads):,} recent graduate{'' if grads == 1 else 's'}"
-    size += "."
-
-    # The description says what the summary box says: undergraduate programs where any have a
-    # verdict, otherwise all programs, otherwise why there is no verdict.
-    ug_c = pl.counts([r for r in rows if not r.get("grad")])
-    hc, kind = (ug_c, "undergraduate programs") if ug_c["decided"] else (c, "programs")
-    if hc["decided"] and hc["fail"]:
-        desc = (
-            f"At {at_where}, {hc['fail']} of {hc['decided']} assessed {kind} have graduates who "
-            f"earn less than a typical {of_state}high-school graduate. {size} Program-by-program "
-            "earnings, from federal data."
-        )
-    elif hc["decided"]:
-        desc = (
-            f"At {at_where}, all {hc['decided']} assessed {kind} have graduates out-earning a "
-            f"typical {of_state}high-school graduate. {size} Program earnings, from federal data."
-        )
-    elif c["nobench"]:
-        desc = (
-            f"At {at_where}, the Department of Education reports earnings for {c['nobench']} "
-            f"program{'' if c['nobench'] == 1 else 's'}, with no state benchmark to compare them "
-            f"with. {size} From federal data."
-        )
-    elif c["none"] < total:
-        desc = (
-            f"At {at_where}, the Department of Education publishes no graduate earnings for any "
-            f"program, so none can be assessed. {size} From federal data."
-        )
-    else:
-        desc = (
-            f"The Department of Education lists programs at {at_where} but reports no figures "
-            f"for them. {size}"
-        )
-
-    # Title carries the place, always (86 title values were once shared by 202 pages).
-    title = (
-        f"{name}, {where}: cost and graduate earnings"
-        if where
-        else (f"{name}: cost and graduate earnings")
-    )
+    # Title and search description (pipeline/profile_copy.py): the description leads with the
+    # summary box's own number and fits a search result. The live build passes the description in,
+    # because keeping same-named campuses apart needs every profile at once.
+    title = pc.title(meta)
+    desc = description if description is not None else pc.description(meta, rows)
     # Serialized through _island_json (escapes '<') so a name cannot break out of the script.
     breadcrumb = {
         "@context": "https://schema.org",
@@ -214,10 +184,10 @@ def canonical_page(
     static_rows = rows[:threshold]
     tail = rows[threshold:]
     body_rows = "".join(_static_row(r) for r in static_rows)
-    tail_json = _island_json({"programs": tail}) if tail else None
+    tail_json = _island_json({"programs": for_page(tail)}) if tail else None
     island = _island_json(
         {
-            "rows": static_rows,
+            "rows": for_page(static_rows),
             "coverage": {"measured": decided, "total": total},
             "caption": caption,
         }
@@ -258,7 +228,8 @@ def canonical_page(
             f'<a href="{PROGRAMS_CSV}" download>download all {total:,} (CSV)</a>.</p>\n'
         )
 
-    chips = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in pl.NAV)
+    nav = pl.nav_items(bool(about), bool(compare), bool(elsewhere))
+    chips = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in nav)
     loc = ", ".join(p for p in (meta.get("city"), st_name) if p)
     ctrl = f" &middot; {esc(meta['control'])}" if meta.get("control") else ""
     # The rail and everything above Programs share one block (.prof__top), so from 1200px the rail
@@ -268,7 +239,7 @@ def canonical_page(
         page_head,
         '  <main class="wrap art prof">\n',
         '    <div class="prof__top">\n',
-        pl.rail(meta, c, net_price),
+        pl.rail(meta, c, net_price, nav),
         '    <div class="prof__main">\n',
         f'    <nav class="crumbs"><a href="/colleges/">Colleges</a> &rsaquo; '
         f'<a href="/colleges/{st.lower()}/">{esc(st_name)}</a> &rsaquo; {esc(name)}</nav>\n',
@@ -276,9 +247,12 @@ def canonical_page(
         f'    <p class="idline">{esc(loc)}{ctrl}</p>\n',
         pl.summary(meta, rows, benchmark, net_price),
         f'    <nav class="sectnav" aria-label="Sections"><p class="sectnav__label" id="sn-l">'
-        f"{len(pl.NAV)} sections</p>"
-        f'<div class="sectnav__scroll"><ul aria-labelledby="sn-l">{chips}</ul></div></nav>\n',
+        f"{len(nav)} sections</p>"
+        f'<div class="sectnav__scroll"><ul aria-labelledby="sn-l">{chips}</ul></div></nav>'
+        f"{sectnav_script()}\n",
+        elsewhere,
         pl.cost_section(meta, rows, net_price),
+        about,
         "    </div>\n",
         "    </div>\n",
         '    <section id="programs" aria-labelledby="programs-h" class="progs">\n',
@@ -287,6 +261,7 @@ def canonical_page(
         _notes_aside(pl.program_notes(meta, c)),
         *table,
         "    </section>\n",
+        compare,
         pl.sources_section(meta, benchmark),
         "  </main>\n",
         FOOTER,
