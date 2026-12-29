@@ -27,6 +27,7 @@ import duckdb
 from pipeline.build_site import build_model
 from pipeline.config import ROOT
 from pipeline.og_images import card as render_card
+from pipeline.search_copy import fit, n_of
 from pipeline.tokens_gen import BRAND_DEEP, GOOD
 
 SITE = ROOT / "site"
@@ -251,6 +252,10 @@ table.t a:hover { color: var(--brand); text-decoration: underline; }
    declares both. 11px of padding on a 15px step at line-height 1.5 is a 46px target,
    past the 44px floor the phone pass asked for. */
 .dl-note { color: var(--ink-faint); font-size: var(--t-fine); }
+/* A state list's line on how to read its order: beside the table, never in the small print. */
+.ln-tie { font-size: var(--t-ui); line-height: 1.5; color: var(--ink); background: var(--bg-alt); border-left: 3px solid var(--caution); padding: 10px 14px; border-radius: 0 var(--r-sm) var(--r-sm) 0; max-width: 66ch; margin: 0 0 18px; }
+/* The count leads; the percentage it gives is quieter beside it. */
+.ln-pct { color: var(--ink-soft); }
 .upd { border-left: 3px solid var(--line); padding: 2px 0 2px 16px; margin: 20px 0; }
 .upd h2.sec { margin: 4px 0 6px; font-size: var(--t-sub); }
 .upd-meta { color: var(--ink-soft); font-size: var(--t-ui); max-width: var(--measure); line-height: 1.55; margin: 4px 0; overflow-wrap: anywhere; }
@@ -294,6 +299,7 @@ ul.schoollist .meta { color: var(--ink-soft); font-size: var(--t-ui); }
   table.t tbody tr > :first-child:not(.num),
   table.t tbody tr > .num:first-child + * { font-weight: 600; color: var(--ink); }
 }
+.retired li:target { background: var(--brand-50); outline: 2px solid var(--brand-50); }
 """
 
 _PG_CSS_WRITTEN = False
@@ -310,22 +316,48 @@ def ensure_pg_css() -> None:
     _PG_CSS_WRITTEN = True
 
 
-# The header's inline script (pipeline/header_script.js), comments and indentation stripped. Inserted
-# into head()'s f-string as a value, so its braces are not doubled.
-def _header_js() -> str:
-    src = (ROOT / "pipeline" / "header_script.js").read_text()
+# An inline script from pipeline/, comments and indentation stripped. Inserted into f-strings as a
+# value, so its braces are not doubled.
+def _inline_js(name: str) -> str:
+    src = (ROOT / "pipeline" / name).read_text()
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    src = re.sub(r"\s+// .*$", "", src, flags=re.M)
     lines = [ln.strip() for ln in src.splitlines()]
     return "\n".join(ln for ln in lines if ln and not ln.startswith("//"))
 
 
-HEADER_JS = _header_js()
+HEADER_JS = _inline_js("header_script.js")
+SECTNAV_JS = _inline_js("sectnav_script.js")
 
 
-def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
+def sectnav_script() -> str:
+    """The section links' script (pipeline/sectnav_script.js), placed right after the .sectnav: it
+    runs before the first paint, so the row does not change shape after the page appears."""
+    return f"<script>{SECTNAV_JS}</script>"
+
+
+def mark_section(html: str, current: dict[str, str]) -> str:
+    """aria-current on the header's links to the page's own section, in the bar and in the menu:
+    "page" on the section's own page, "true" on a page inside it (the K-12 subpages' convention).
+    The build stops if a link is not there twice, so a renamed link cannot drop the mark silently."""
+    start = html.index('<header class="site-header">')
+    end = html.index("</header>", start)
+    header = html[start:end]
+    for href, value in current.items():
+        header, n = re.subn(
+            rf'(<a href="{re.escape(href)}")>', rf'\1 aria-current="{value}">', header
+        )
+        if n != 2:
+            raise SystemExit(f"mark_section: {href} appears {n} times in the header, not 2")
+    return html[:start] + header + html[end:]
+
+
+def head(title, desc, canonical, extra_ld="", og_image="/og.png", current=None) -> str:
+    """The page head and the site header. `current` marks the header links to the page's own section
+    (see mark_section): the Majors and Findings indexes, and every page inside those two sections."""
     ensure_pg_css()
     og = f"{BASE}{og_image}" if og_image.startswith("/") else og_image
-    return f"""<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -357,18 +389,18 @@ def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
         <span class="brand-tagline">Honest US education data</span>
       </div>
       <nav aria-label="Primary">
-        <a href="/careers/">Careers</a>
+        <a href="/majors/">Majors</a>
+        <a href="/findings/">Findings</a>
         <a href="/k12/">High schools</a>
-        <a href="/#data">Data</a>
         <a href="/methodology/">Methodology</a>
         <a href="/about/">About</a>
         <a class="nav-cta" href="/value-check/">Find a college</a>
         <details class="nav-toggle">
           <summary aria-label="Menu">&#9776;</summary>
           <div class="menu">
-            <a href="/careers/">Careers</a>
+            <a href="/majors/">Majors</a>
+            <a href="/findings/">Findings</a>
             <a href="/k12/">High schools</a>
-            <a href="/#data">Data</a>
             <a href="/methodology/">Methodology</a>
             <a href="/about/">About</a>
           </div>
@@ -379,6 +411,7 @@ def head(title, desc, canonical, extra_ld="", og_image="/og.png") -> str:
   </header>
   <span id="main" tabindex="-1"></span>
 """
+    return mark_section(page, current) if current else page
 
 
 # The one footer. Every generated page uses this constant and every hand-written page carries the
@@ -454,18 +487,24 @@ def state_index(st, schools_in_state) -> str:
     canonical = f"{BASE}/colleges/{st.lower()}/"
     n = len(schools_in_state)
     total_fail = sum(s["n_fail"] for _, s, _ in schools_in_state)
-    title = (
-        f"Colleges in {st_name}: what graduates earn vs a high-school grad"
-        if known_state(st)
-        else "Colleges with no reported location: what graduates earn"
-    )
-    desc = (
-        f"{n} {st_name} colleges by what families pay and whether graduates out-earn a "
-        "typical high-school graduate. Program-level earnings from federal data."
-        if known_state(st)
-        else f"{n} colleges whose state is not reported in the federal data, by what "
-        "families pay and what graduates earn."
-    )
+    # Search copy (Prototype P): within 155 characters, the count singular where it is one.
+    if known_state(st):
+        title = f"Colleges in {st_name}: graduate earnings and cost"
+        lead = (
+            f"{n_of(n, 'college')} in {st_name}: what families pay and, program by program, "
+            "whether graduates out-earn a typical"
+        )
+        desc = fit(
+            f"{lead} {st_name} high-school graduate. From federal data.",
+            f"{lead} {st_name} high-school graduate.",
+            f"{lead} high-school graduate there.",
+        )
+    else:
+        title = "Colleges with no reported location: graduate earnings and cost"
+        desc = fit(
+            f"{n_of(n, 'college')} whose state the federal data does not report: what families "
+            "pay and, program by program, what graduates earn."
+        )
     ld = f"""  <script type="application/ld+json">
   {{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
     {{"@type":"ListItem","position":1,"name":"Colleges","item":"{BASE}/colleges/"}},
@@ -541,12 +580,12 @@ def state_index(st, schools_in_state) -> str:
     return "".join(parts)
 
 
-def national_index(states_present, profiled=None, searchable=None) -> str:
+def national_index(states_present, profiled=None, searchable=None, retired=0) -> str:
     canonical = f"{BASE}/colleges/"
     title = "All US colleges: what families pay and what graduates earn"
-    desc = (
-        "Browse every US college by state to see net price by income and whether each program's "
-        "graduates out-earn a typical high-school graduate. Built on public federal data."
+    desc = fit(
+        "Every US college by state: net price by family income, and whether each program's "
+        "graduates out-earn a typical high-school graduate. Federal data."
     )
     parts = [head(title, desc, canonical)]
     parts.append('  <main class="wrap pg">\n')
@@ -570,6 +609,52 @@ def national_index(states_present, profiled=None, searchable=None) -> str:
     for st in sorted(states_present, key=lambda s: (not known_state(s), state_label(s))):
         parts.append(f'      <a href="/colleges/{st.lower()}/">{esc(state_label(st))}</a>\n')
     parts.append("    </div>\n")
+    if retired:
+        parts.append(
+            f'    <p class="src"><a href="/colleges/no-longer-listed/">{retired:,} schools</a> that had '
+            "a page here are no longer in the federal data.</p>\n"
+        )
+    parts.append("  </main>\n")
+    parts.append(FOOTER)
+    parts.append(BEACON)
+    parts.append("</body>\n</html>\n")
+    return "".join(parts)
+
+
+def retired_page(record: list[dict]) -> str:
+    """Schools that have left ED's data. Each one's old address leads to its entry here."""
+    from pipeline.build_canonical_profiles import SCORECARD_RELEASE
+
+    canonical = f"{BASE}/colleges/no-longer-listed/"
+    title = "Colleges no longer in the federal data"
+    desc = (
+        "Schools with a page here that the Department of Education's College Scorecard no longer "
+        "lists, often a sign a school has closed or merged."
+    )
+    parts = [head(title, desc, canonical)]
+    parts.append('  <main class="wrap pg">\n')
+    parts.append(
+        '    <nav class="crumbs"><a href="/colleges/">Colleges</a> &rsaquo; No longer listed</nav>\n'
+    )
+    parts.append(f"    <h1>{title}</h1>\n")
+    parts.append(
+        f'    <p class="idline">The College Scorecard (release {SCORECARD_RELEASE}) no longer lists '
+        "these schools, often a sign a school has closed or merged. It does not say which, and a "
+        "school may continue under another name, so "
+        '<a href="/value-check/">search by name</a> before concluding either. Truewise shows only '
+        "current federal figures, so these pages have been retired.</p>\n"
+    )
+    by_state: dict[str, list] = defaultdict(list)
+    for e in record:
+        by_state[e["state"] or "ZZ"].append(e)
+    for st in sorted(by_state, key=lambda x: (not known_state(x), state_label(x))):
+        parts.append(f'    <h2 class="sec">{esc(state_label(st))}</h2>\n    <ul class="retired">\n')
+        for e in sorted(by_state[st], key=lambda x: (x["name"], x["slug"])):
+            parts.append(
+                f'      <li id="{esc(e["slug"])}"><b>{esc(e["name"])}</b>, last listed in the '
+                f"{esc(e['last_release'])} release</li>\n"
+            )
+        parts.append("    </ul>\n")
     parts.append("  </main>\n")
     parts.append(FOOTER)
     parts.append(BEACON)
@@ -631,16 +716,97 @@ def main() -> None:
         else set()
     )
 
+    # About the college and Colleges to compare (pipeline/profile_basics.py). Read from the same
+    # institutions file the model above read, so a profile and Compare cannot disagree. Each
+    # college's list repeats the other colleges' own headline counts, so those are taken first.
+    from pipeline import build_site as _model
+    from pipeline import profile_basics as pb
+    from pipeline import profile_layout as pl
+    from pipeline.build_canonical_profiles import SCORECARD_RELEASE
+
+    basics_path = _model.PARQUET_DIR / "institutions.parquet"
+    basics = pb.load(con, basics_path) if basics_path.exists() else None
+    years = peer_index = None
+    if basics is not None:
+        years = pb.years_for(SCORECARD_RELEASE)
+        peers = []
+        for u, s in qualified.items():
+            b = basics.get(u)
+            ug = pl.counts([r for r in profiles.get(u, ({}, []))[1] if not r.get("grad")])
+            peers.append(
+                pb.Peer(
+                    u,
+                    s["name"],
+                    slugs[u],
+                    s["state"],
+                    s.get("control"),
+                    b.degree if b else None,
+                    b.enrollment if b else None,
+                    ug["pass"],
+                    ug["decided"],
+                )
+            )
+        peer_index = pb.PeerIndex(peers)
+
+    # The same programs at other colleges in the state, for profiles with no undergraduate verdict
+    # (pipeline/same_programs.py). Read from the same program file as the profiles.
+    from pipeline import same_programs as sp
+
+    same_path = _model.PARQUET_DIR / "value_check.parquet"
+    same = sp.load(con, same_path) if same_path.exists() else {}
+
     col_dir = SITE / "college"
     col_dir.mkdir(parents=True, exist_ok=True)
     partial: dict = {}  # profiles that get programs.csv
     states_present: dict[str, list] = defaultdict(list)
+    # Search descriptions for every profile first: same-named campuses can share every word, and
+    # only the whole set shows which (pipeline/profile_copy.py).
+    from pipeline import profile_copy
+
+    metas = {
+        u: profile_meta(s, profiles.get(u, ({}, []))[0], u in in_file) for u, s in qualified.items()
+    }
+    descriptions = profile_copy.choose(
+        {
+            u: (
+                profile_copy.options(metas[u], profiles.get(u, ({}, []))[1]),
+                profile_copy.separating(metas[u], profiles.get(u, ({}, []))[1]),
+            )
+            for u in qualified
+        }
+    )
     for u, s in qualified.items():
         slug = slugs[u]
-        pmeta, rows = profiles.get(u, ({}, []))
-        meta = profile_meta(s, pmeta, u in in_file)
+        rows = profiles.get(u, ({}, []))[1]
+        meta = metas[u]
+        about = compare = ""
+        if basics is not None:
+            about = pb.about_section(basics.get(u), years, SCORECARD_RELEASE)
+            compare = pb.compare_section(u, peer_index, years)
+        elsewhere = ""
+        ctx = same.get(u)
+        if ctx is not None:
+            # The section and the summary read the same rows: it is served only where the summary
+            # has no undergraduate verdict, and both name the same state.
+            if pl.counts([r for r in rows if not r.get("grad")])["decided"] or (
+                ctx.state != meta["state"]
+            ):
+                raise SystemExit(
+                    f"same_programs: {u} disagrees with its profile (state {ctx.state} vs "
+                    f"{meta['state']}, or an undergraduate verdict on the page)"
+                )
+            elsewhere = sp.section(ctx)
         html, tail_json = canonical_page(
-            meta, rows, slug, s.get("threshold"), LIVE_STATIC_ROWS, s.get("net_price")
+            meta,
+            rows,
+            slug,
+            s.get("threshold"),
+            LIVE_STATIC_ROWS,
+            s.get("net_price"),
+            about,
+            compare,
+            elsewhere,
+            description=descriptions[u],
         )
         d = col_dir / slug
         d.mkdir(parents=True, exist_ok=True)
@@ -652,8 +818,8 @@ def main() -> None:
         render_og_card(s, slug, rows)
         states_present[s["state"]].append((slug, s, u))
 
-    # The complete program list as CSV for every profile with more than 150 programs (245 schools).
-    # Not all 6,127: the static-asset host caps a deploy's file count, and one file per school would
+    # The complete program list as CSV for every profile with more than 150 programs (243 schools).
+    # Not all 6,013: the static-asset host caps a deploy's file count, and one file per school would
     # bring the site close to it. Smaller schools' tables are short enough to read or copy whole.
     from pipeline import build_site as _bs
     from pipeline.build_canonical_profiles import PROGRAMS_CSV, programs_csv
@@ -667,9 +833,21 @@ def main() -> None:
         d = colleges_dir / st.lower()
         d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(state_index(st, lst))
+    from pipeline.retired_schools import load as load_retired
+
+    retired = [e for e in load_retired() if e["slug"] not in set(slugs.values())]
     (colleges_dir / "index.html").write_text(
-        national_index(states_present.keys(), profiled=len(qualified), searchable=len(schools))
+        national_index(
+            states_present.keys(),
+            profiled=len(qualified),
+            searchable=len(schools),
+            retired=len(retired),
+        )
     )
+    if retired:
+        d = colleges_dir / "no-longer-listed"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(retired_page(retired))
 
     # Publish the UNITID -> canonical slug map. The Stage 4 consolidation retires
     # /value-check/?school=<id> in favour of /college/<slug>/; because Cloudflare cannot redirect on a
