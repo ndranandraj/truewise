@@ -118,8 +118,8 @@ def render_page(s: dict) -> str:
       <p>It asks one question of each program: do its graduates typically earn more than people who
         stopped one step earlier?</p>
       <div class="tscroll" tabindex="0" role="region" aria-label="What is compared with what"><table class="t"><thead><tr><th>Program</th><th>Graduates&rsquo; earnings</th><th>Compared with</th></tr></thead><tbody>
-        <tr><td>Undergraduate certificate, associate&rsquo;s or bachelor&rsquo;s</td><td>The median in the fourth tax year after finishing</td><td>Working adults aged 25 to 34 whose highest credential is a high-school diploma</td></tr>
-        <tr><td>Master&rsquo;s, doctoral or professional</td><td>The same</td><td>Working adults aged 25 to 34 whose highest credential is a bachelor&rsquo;s degree</td></tr>
+        <tr><td>Undergraduate certificate, associate&rsquo;s, bachelor&rsquo;s or post-baccalaureate certificate</td><td>The median in the fourth tax year after finishing</td><td>Working adults aged 25 to 34 whose highest credential is a high-school diploma</td></tr>
+        <tr><td>Master&rsquo;s, doctoral, professional or graduate certificate</td><td>The same</td><td>Working adults aged 25 to 34 whose highest credential is a bachelor&rsquo;s degree</td></tr>
       </tbody></table></div>
       <p>A program fails when its graduates&rsquo; median is below the line. The line is the one for
         the college&rsquo;s state. When fewer than half of the college&rsquo;s students come from that
@@ -129,8 +129,8 @@ def render_page(s: dict) -> str:
           more than the line, and pass while many earn less.</li>
         <li><b>Whose earnings.</b> Graduates who were working that year. Some are left out, among them
           people enrolled in another program and people who went on to a higher credential.</li>
-        <li><b>Graduate programs get the lowest of several lines:</b> bachelor&rsquo;s holders in the
-          state, in the same field, and nationally. Where ED does not have the Census figures it
+        <li><b>Programs compared with bachelor&rsquo;s holders get the lowest of three lines:</b> all of
+          them in the state, those in the same field in the state, and those in the same field nationally. Where ED does not have the Census figures it
           needs, the line is set at $1, which no program falls below.</li>
         <li><b>Small programs.</b> With fewer than 30 graduates in a year, ED adds earlier years, then
           every program in the same field and at the same level, until it reaches 30. A program still

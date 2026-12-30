@@ -25,6 +25,7 @@ from pipeline.build_package_data import SCORECARD_RELEASE
 from pipeline.cip_names import has_plain_name, plain_name, short_label, tidy_official
 from pipeline.config import PARQUET_DIR, ROOT
 from pipeline.og_images import card as render_card
+from pipeline.program_unit import POSTBACC_LEVEL
 from pipeline.search_copy import fit
 
 SITE = ROOT / "site"
@@ -424,13 +425,16 @@ def major_page(cip, name, family, creds, slug, schools=None, slugs=None, ranked=
         )
     parts.append("    </tbody></table></div>\n")
     parts.append(ranking_links(creds, slug, ranked or {}))
+    has_postbacc = any(c.get("cred") == POSTBACC_LEVEL for c in creds)
+    also = " and post-baccalaureate certificates" if has_postbacc else ""
+    others = "other graduate programs" if has_postbacc else "graduate programs"
     parts.append(
         # The federal earnings-premium test uses the high-school line for undergraduate programs
         # only; the 2026 rule holds graduate programs to a bachelor's-holder line (correction,
         # December 2026: this note called the column the federal test on graduate rows too).
         '    <p class="src">"Clear the bar" is the share of programs whose graduates out-earn a '
         "typical high-school graduate, the line the federal earnings-premium test uses for "
-        "undergraduate programs. The rule holds graduate programs to a bachelor&rsquo;s-holder line, "
+        f"undergraduate programs{also}. The rule holds {others} to a bachelor&rsquo;s-holder line, "
         "so on a graduate degree&rsquo;s row this is Truewise&rsquo;s comparison, not the federal "
         "test. Typical range is the 25th to 75th percentile of program medians.</p>\n"
     )

@@ -55,8 +55,44 @@ def test_a_profile_with_no_verdict_gets_the_link_without_a_claim_about_its_progr
     assert "calculation" not in line
 
 
+POSTBACC_PASS = {**GRAD_PASS, "postbacc": True}
+
+
+def test_a_post_baccalaureate_certificate_is_the_exception_the_rule_makes():
+    """The rule compares these certificates with high-school graduates (Table 5.5, 91 FR 40213)."""
+    meta = {"name": "Example College", "state": "TX"}
+    alone = pl.summary(meta, [UG_NONE, POSTBACC_PASS], 34809, None)
+    assert "compares post-baccalaureate certificates with high-school graduates" in alone
+    assert "This is a post-baccalaureate certificate, which the federal test also compares" in alone
+    two = pl.summary(meta, [POSTBACC_PASS, POSTBACC_PASS], 34809, None)
+    assert "These are post-baccalaureate certificates, which the federal test also" in two
+    assert "not the federal test for them" not in alone
+    assert "graduate programs with bachelor" not in alone
+    mixed = pl.summary(meta, [POSTBACC_PASS, GRAD_PASS, GRAD_PASS], 34809, None)
+    assert "compares graduate programs with bachelor&rsquo;s degree holders" in mixed
+    assert "Post-baccalaureate certificates are the exception" in mixed
+    assert "uses that line for only 1 of them, the post-baccalaureate certificate." in mixed
+    assert "not the federal test for them" not in mixed
+    # One without a verdict changes nothing: the box does not compare it.
+    none = {**GRAD_NONE, "postbacc": True}
+    assert pl.rule_line([GRAD_PASS, none]) == pl.rule_line([GRAD_PASS])
+
+
+def test_the_note_above_the_table_makes_the_same_exception():
+    def note(*rows):
+        return pl.program_notes({}, pl.counts(list(rows)))
+
+    assert "exception" not in note(GRAD_PASS)
+    assert "bachelor&rsquo;s-degree holders instead" in note(GRAD_PASS, POSTBACC_PASS)
+    assert "Post-baccalaureate certificates are the exception" in note(GRAD_PASS, POSTBACC_PASS)
+    # A certificate with no verdict is not one of the programs the note describes.
+    assert note(GRAD_PASS, {**GRAD_NONE, "postbacc": True}) == note(GRAD_PASS)
+    only = note(POSTBACC_PASS)
+    assert "compares them with high-school graduates too" in only and "bachelor" not in only
+
+
 def test_every_variant_has_the_one_link_and_no_em_dash():
-    for rows in ([UG_PASS], [GRAD_PASS], [UG_NONE], [GRAD_NONE]):
+    for rows in ([UG_PASS], [GRAD_PASS], [UG_NONE], [GRAD_NONE], [POSTBACC_PASS]):
         line = pl.rule_line(rows)
         assert line.count(LINK) == 1
         assert line.startswith('<p class="sum__rule">') and line.endswith("</p>")

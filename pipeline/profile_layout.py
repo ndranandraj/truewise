@@ -43,6 +43,9 @@ def counts(rows: list[dict]) -> dict:
     c["decided"] = c["pass"] + c["fail"]
     c["total"] = len(rows)
     c["grad_decided"] = sum(1 for r in rows if r.get("grad") and r["verdict"] in ("pass", "fail"))
+    c["postbacc_decided"] = sum(
+        1 for r in rows if r.get("postbacc") and r["verdict"] in ("pass", "fail")
+    )
     c["one_year"] = sum(
         1
         for r in rows
@@ -93,6 +96,15 @@ RULE_UNDERGRADUATE = (
 RULE_GRADUATE = (
     "The federal earnings test compares graduate programs with bachelor&rsquo;s degree holders."
 )
+RULE_POSTBACC = (
+    "The federal earnings test compares post-baccalaureate certificates with high-school graduates, "
+    "as it does undergraduate programs. This is Truewise&rsquo;s calculation on published earnings, "
+    "not the Department of Education&rsquo;s result."
+)
+RULE_GRADUATE_MIXED = (
+    f"{RULE_GRADUATE} Post-baccalaureate certificates are the exception: it compares them with "
+    "high-school graduates."
+)
 RULE_NO_VERDICT = (
     "The federal earnings test compares an undergraduate program&rsquo;s graduates with high-school "
     "graduates."
@@ -126,6 +138,13 @@ def headline_rows(rows: list[dict]) -> tuple[list[dict], bool]:
     return credentialed, False
 
 
+def postbacc(rows: list[dict]) -> tuple[int, int]:
+    """Of the graduate programs with a verdict, how many are post-baccalaureate certificates, which the
+    rule compares with high-school graduates, and how many there are in all."""
+    grad = [r for r in rows if r.get("grad") and r["verdict"] in ("pass", "fail")]
+    return sum(1 for r in grad if r.get("postbacc")), len(grad)
+
+
 def rule_line(rows: list[dict]) -> str:
     """The sentence about the federal test that fits this profile's summary box."""
     ug = undergrad(rows)
@@ -133,7 +152,8 @@ def rule_line(rows: list[dict]) -> str:
         text = RULE_UNDERGRADUATE
     elif counts(headline_rows(rows)[0])["decided"] or not ug:
         # Verdicts on graduate programs only, or a school that lists graduate programs only.
-        text = RULE_GRADUATE
+        n, of = postbacc(rows)
+        text = RULE_GRADUATE if not n else RULE_POSTBACC if n == of else RULE_GRADUATE_MIXED
     else:
         text = RULE_NO_VERDICT
     return f'<p class="sum__rule">{text} {_RULE_LINK}</p>'
@@ -185,10 +205,24 @@ def summary(meta: dict, rows: list[dict], bench, net_price) -> str:
                 f"coursework) {'is' if n_nc == 1 else 'are'} in the table, outside this count."
             )
         if not scoped and c["grad_decided"]:
-            qual.append(
-                "These are graduate programs, compared with the high-school line, which is not "
-                "the federal test for them."
-            )
+            n, of = postbacc(rows)
+            if not n:
+                qual.append(
+                    "These are graduate programs, compared with the high-school line, which is not "
+                    "the federal test for them."
+                )
+            elif n < of:
+                qual.append(
+                    "These are graduate programs, compared with the high-school line. The federal test "
+                    f"uses that line for only {n:,} of them, the post-baccalaureate "
+                    f"certificate{'s' if n > 1 else ''}."
+                )
+            else:
+                what = "This is a" if n == 1 else "These are"
+                qual.append(
+                    f"{what} post-baccalaureate certificate{'' if n == 1 else 's'}, which the federal "
+                    "test also compares with high-school graduates."
+                )
     else:
         fig = '<p class="kf__none">No earnings verdict</p>'
         reported = total - c["none"]
@@ -413,11 +447,26 @@ def program_notes(meta: dict, c: dict) -> str:
             "measured at the same time."
         )
     if c["grad_decided"]:
-        notes.append(
-            "Graduate programs are compared with the same high-school line and marked <b>above</b> "
-            "or <b>below HS line</b>. The federal rule compares them with bachelor&rsquo;s-degree "
-            'holders instead; see <a href="/findings/stats-grad-exposure/">the graduate finding</a>.'
-        )
+        finding = '<a href="/findings/stats-grad-exposure/">the graduate finding</a>'
+        marked = "marked <b>above</b> or <b>below HS line</b>"
+        n = c["postbacc_decided"]
+        if n and n == c["grad_decided"]:
+            notes.append(
+                "Post-baccalaureate certificates are compared with the same high-school line and "
+                f"{marked}. The federal rule compares them with high-school graduates too."
+            )
+        else:
+            but = (
+                " Post-baccalaureate certificates are the exception: the rule compares them with "
+                "high-school graduates."
+                if n
+                else ""
+            )
+            notes.append(
+                f"Graduate programs are compared with the same high-school line and {marked}. The "
+                "federal rule compares them with bachelor&rsquo;s-degree holders instead; see "
+                f"{finding}.{but}"
+            )
     if meta.get("shared"):
         k = meta["shared"]
         notes.append(

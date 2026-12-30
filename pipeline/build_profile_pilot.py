@@ -23,7 +23,7 @@ import duckdb
 
 from pipeline.cip_names import plain_name, tidy_official
 from pipeline.config import ROOT
-from pipeline.program_unit import UNDERGRAD_LEVELS
+from pipeline.program_unit import POSTBACC_LEVEL, UNDERGRAD_LEVELS
 
 PARQUET = ROOT / "published" / "value_check.parquet"
 SITE = ROOT / "site"
@@ -61,7 +61,7 @@ def _esc(s) -> str:
 
 # Which programs the headline counts is decided at build time (profile_layout.headline_rows). The
 # page's script never reads these, so they stay out of the data every profile carries.
-BUILD_ONLY = ("undergrad", "noncredential")
+BUILD_ONLY = ("undergrad", "noncredential", "postbacc")
 
 
 def for_page(rows: list[dict]) -> list[dict]:
@@ -185,7 +185,8 @@ def _row_from(r) -> dict:
         else "insufficient",
         # Graduate credentials are compared with the high-school line here, which is not the federal
         # graduate test (the 2026 rule uses a bachelor's-holder line), so their verdict is worded
-        # as a comparison, not as clearing the federal bar.
+        # as a comparison, not as clearing the federal bar. A post-baccalaureate certificate is the
+        # exception: the rule does compare it with high-school graduates, and the notes say so.
         "grad": str(r.get("credential_level") or "") in GRAD_LEVELS,
         # The headline's undergraduate programs are certificates, associate's and bachelor's, as
         # the national headline counts them; CREDLEV 99 (teacher certification, preparatory
@@ -193,6 +194,7 @@ def _row_from(r) -> dict:
         # 2026: profiles counted it as undergraduate). Both rows still appear in the table.
         "undergrad": str(r.get("credential_level") or "") in UNDERGRAD_LEVELS,
         "noncredential": str(r.get("credential_level") or "") == NONCREDENTIAL_LEVEL,
+        "postbacc": str(r.get("credential_level") or "") == POSTBACC_LEVEL,
         # Horizon only for a DISPLAYED value. Insufficient rows hide their earnings, so their
         # horizon must stay None or they would trip the 1-year label/notice for a figure never shown.
         "horizon": r["earnings_horizon"] if shown else None,
