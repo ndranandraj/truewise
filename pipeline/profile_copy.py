@@ -58,9 +58,25 @@ def _cores(meta: dict, rows: list[dict]) -> list[str]:
     if lead_c["decided"]:
         # No undergraduate verdict, so every verdict counted is a graduate program's.
         p, d = lead_c["pass"], lead_c["decided"]
+        n, of = pl.postbacc(rows)
         progs = n_of(d, "assessed graduate program")
+        if n == of:
+            progs = n_of(d, "assessed post-baccalaureate certificate")
         lead = f"{p:,} of {progs} {agree(p, d, 'has', 'have')} "
         hs = f"the {state_label(st)} high-school line" if located else "the high-school line"
+        if n == of:  # the rule does compare these with high-school graduates
+            return [
+                lead + f"graduates earning more than {line}.",
+                lead + f"graduates above {hs}.",
+                f"{p:,} of {progs} {agree(p, d, 'is', 'are')} above {hs}.",
+            ]
+        if n:
+            only = f"the federal test for {n:,} of them"
+            return [
+                lead + f"graduates earning more than {line}, {only}.",
+                lead + f"graduates above {hs}, {only}.",
+                f"{p:,} of {progs} {agree(p, d, 'is', 'are')} above {hs}, {only}.",
+            ]
         return [
             lead + f"graduates earning more than {line}, which is not the federal test for "
             "graduate programs.",

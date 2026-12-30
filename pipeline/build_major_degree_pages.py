@@ -55,7 +55,7 @@ from pipeline.build_profile_pilot import GRAD_LEVELS
 from pipeline.cip_names import has_plain_name, plain_name, short_label, tidy_official
 from pipeline.config import ROOT
 from pipeline.degree_levels import DEGREE, degree_path
-from pipeline.program_unit import UNDERGRAD_LEVELS, programs_sql
+from pipeline.program_unit import POSTBACC_LEVEL, UNDERGRAD_LEVELS, programs_sql
 from pipeline.rankings import available, ranking_path
 
 SITE = ROOT / "site"
@@ -163,8 +163,8 @@ def horizon_text(m: dict) -> str:
 
 def against_line(m: dict, cip: str, cred: str) -> str:
     """How many programs' graduates earned more than their state's high-school line, then whose
-    comparison that is. The federal test uses this line for undergraduate programs only, so a
-    graduate page says the comparison is not that test."""
+    comparison that is. The federal test uses this line for undergraduate programs and
+    post-baccalaureate certificates, so any other graduate page says the comparison is not that test."""
     d, p, f = m["decided"], m["n_pass"], m["n_fail"]
     line = "a typical high-school graduate in the college&rsquo;s state"
     if f == 0:
@@ -179,6 +179,8 @@ def against_line(m: dict, cip: str, cred: str) -> str:
     link = '<a href="/earnings-test/">What the test is</a>'
     if cred in UNDERGRAD_LEVELS:
         rule = f'<p class="md-rule">{pl.RULE_UNDERGRADUATE} {link}</p>'
+    elif cred == POSTBACC_LEVEL:
+        rule = f'<p class="md-rule">{pl.RULE_POSTBACC} {link}</p>'
     elif cred in GRAD_LEVELS:
         rule = (
             f'<p class="md-rule">These are graduate programs. {pl.RULE_GRADUATE} So this '

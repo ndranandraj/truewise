@@ -81,6 +81,24 @@ def test_careers_says_the_same():
     assert "compares graduate programs with bachelor&rsquo;s degree holders" in graduate
     assert "So this comparison is not that test." in graduate
     assert "for undergraduate programs" in mdp.against_line(m, "1107", "3")
+    # The rule compares these with high-school graduates, so their page does not say it does not.
+    certificate = mdp.against_line(m, "2203", "4")
+    assert "compares post-baccalaureate certificates with high-school graduates" in certificate
+    assert "not that test" not in certificate and "bachelor" not in certificate
+
+
+def test_a_major_with_these_certificates_says_which_line_the_rule_uses(monkeypatch):
+    monkeypatch.setattr(bm, "render_card", lambda *a, **k: None)
+    masters = _cred("Master's Degree", "Master's", 60000.0)
+    certificate = {
+        **_cred("Post-baccalaureate Certificate", "Post-bacc cert", 50000.0),
+        "cred": "4",
+    }
+    page = bm.major_page("2203", "Legal Support.", "Law", [masters, certificate], "x")
+    assert "for undergraduate programs and post-baccalaureate certificates." in page
+    assert "holds other graduate programs to" in page
+    without = bm.major_page("2203", "Legal Support.", "Law", [masters], "x")
+    assert "post-baccalaureate certificates" not in without
 
 
 CLAIM = re.compile(r"\(\s*the\s+federal\s+\W*earnings-premium\W*\s+test\s*\)")
@@ -261,3 +279,39 @@ def test_the_compare_correction_reproduces_from_the_data():
     assert f"For {len(lost)} of the {len(changed)}" in body
     assert f"{shown(*baylor[:2])}% of {baylor[1]} programs" in body
     assert f"{shown(*baylor[2:4])}% of {baylor[3]} undergraduate programs" in body
+
+
+@pytest.mark.skipif(
+    not VC.exists() or hashlib.sha256(VC.read_bytes()).hexdigest() != NOVEMBER_VC,
+    reason="the counts describe the November 2026 file",
+)
+def test_the_certificate_correction_counts_the_pages_it_names(monkeypatch):
+    from pipeline import build_careers as bc
+
+    body = next(c for c in CORRECTIONS if c["title"].startswith("Post-baccalaureate certificates"))[
+        "body"
+    ]
+    con = duckdb.connect()
+    colleges = con.execute(
+        f"""SELECT count(DISTINCT unitid) FROM '{VC}' WHERE credential_level = '4'
+              AND value_flag != 'insufficient_data' AND regexp_matches(unitid, '^[0-9]+$')"""
+    ).fetchall()[0][0]
+    # A major shows a degree, and gives it a page, only with enough programs to describe.
+    monkeypatch.setattr(bc, "PARQUET_DIR", VC.parent)
+    majors = sum(f["cred"] == "4" for f in bc.build_fields(con))
+    assert f"{colleges} college pages" in body
+    assert (
+        f"{majors} major pages" in body and f"the {majors} pages about these certificates" in body
+    )
+
+
+def test_the_explanatory_pages_make_the_same_exception():
+    from pipeline import build_earnings_test as et
+
+    text = _flat(SITE / "methodology" / "index.html")
+    assert "Post-baccalaureate certificates are not in it either" in text
+    text = _flat(SITE / "value-check" / "index.html")
+    assert "for undergraduate programs and post-baccalaureate certificates and holds other" in text
+    rows = re.findall(r"<tr><td>(.*?)</td>", _flat(Path(et.__file__)))
+    first = next(r for r in rows if r.startswith("Undergraduate certificate"))
+    assert "post-baccalaureate certificate" in first

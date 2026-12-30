@@ -110,6 +110,16 @@ def test_each_case_says_what_the_summary_says():
     )
 
 
+def test_a_post_baccalaureate_certificate_is_not_called_outside_the_federal_test():
+    pb = {**_r("pass", True), "postbacc": True}
+    alone = pc.description(BAYLOR, [pb])
+    assert "1 of 1 assessed post-baccalaureate certificate has graduates" in alone
+    assert "federal test" not in alone
+    mixed = pc.description(BAYLOR, [pb, _r("pass", True), _r("pass", True)])
+    assert "3 of 3 assessed graduate programs" in mixed
+    assert "the federal test for 1 of them." in mixed and "not the federal test" not in mixed
+
+
 @pytest.mark.parametrize("n", [40, 60, 75, 86, 100])
 def test_a_long_name_shortens_the_wording_but_never_drops_a_qualifier(n):
     name = ("Institute of Technology and Allied Health Sciences " * 3)[:n].strip()

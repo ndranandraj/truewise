@@ -101,6 +101,20 @@ def diff_between(newer: Path, older: Path) -> dict | None:
 CORRECTIONS = [
     {
         "date": "December 2026",
+        "title": "Post-baccalaureate certificates: the federal test compares them with high-school graduates",
+        "body": (
+            "Pages said the federal earnings test compares every graduate program with bachelor's degree "
+            "holders. The final rule makes one exception, in its table of earnings lines: a "
+            "post-baccalaureate certificate, studied after a bachelor's degree, is compared with "
+            "high-school graduates. The statement was wrong on the 11 pages about these certificates, and "
+            "left out the exception in notes on 85 college pages, 11 major pages, Value Check, Methodology "
+            "and the page that explains the test. No figure or verdict changes, because Truewise already "
+            "compared these certificates with the high-school line."
+        ),
+        "link": "/earnings-test/",
+    },
+    {
+        "date": "December 2026",
         "title": "Graduate-program finding: 472 programs below their federal line, not 1,760 to 3,515",
         "body": (
             "The finding compared every graduate program with one national line for bachelor's degree "

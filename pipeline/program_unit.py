@@ -38,9 +38,13 @@ INSTITUTION_CSV = RAW_DIR / "Most-Recent-Cohorts-Institution.csv"
 
 # Scorecard CREDLEV: 1 undergraduate certificate, 2 associate, 3 bachelor's. The federal
 # earnings-premium test for these compares graduates with high-school graduates; graduate
-# credentials (4 to 8) are judged against a bachelor's-holder line under the 2026 rule, and 99 is
+# credentials (5 to 8) are judged against a bachelor's-holder line under the 2026 rule, and 99 is
 # not a credential. The headline is therefore undergraduate-only.
 UNDERGRAD_LEVELS = ("1", "2", "3")
+# A post-baccalaureate certificate is studied after a bachelor's, so Truewise lists it with graduate
+# programs, but the rule compares it with high-school graduates (Table 5.5, 91 FR 40213). Pages said
+# otherwise until December 2026.
+POSTBACC_LEVEL = "4"
 
 
 def programs_sql(vc_path: Path | str, main_path: Path | str = MAIN_CAMPUS) -> str:
