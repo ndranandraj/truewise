@@ -83,6 +83,16 @@ FREQ_IDENTIFIERS = ("opeid6", "instnm", "stabbr")
 
 
 @dataclass(frozen=True)
+class Withdrawn:
+    """A person's recorded decision that ED no longer offers a release, made in a reviewed pull request.
+    Never inferred from a missing link: the page may have moved it, broken, or changed its layout."""
+
+    link_gone: str  # the date ED's link was seen gone
+    decided: str
+    reason: str  # in words, for example ED's own notice
+
+
+@dataclass(frozen=True)
 class Release:
     compiled: str
     published: str
@@ -102,6 +112,8 @@ class Release:
     # original two so published/fvtge_reporting.parquet is reproduced exactly.
     extra: tuple[tuple[str, str], ...]
     default_out: Path | None
+    # Read by the monitor (pipeline/fvtge_monitor.py) and by nothing that publishes.
+    withdrawn: Withdrawn | None = None
 
 
 AUG = Release(
@@ -223,20 +235,50 @@ DEC = replace(
     default_out=ROOT / "published" / "fvtge_reporting.parquet",
 )
 RELEASES = {r.compiled: r for r in (AUG, OCT, DEC)}
+# ED's announcement, which links every version of the list. ED moves it on each update and redirects.
+ANNOUNCEMENT = (
+    "https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2026-08-11/"
+    "guidance-fvt/ge-data-reporting-stats-early-implementation-and-next-steps-publication"
+)
 # The list the live finding is built from, which a check of ED's page compares against
 # (pipeline/source_freshness.py). It moves when the finding does; a test holds it to the published file.
 SOURCE_URL = DEC.url
-# Lists ED published before the finding's, which its page still links. They are not news. Not every
-# one is registered above: the page only counts the 28 August, 25 September and 16 November lists.
-EARLIER_LISTS = frozenset(
-    {
-        "FVTGEDataReportingFinal.xlsx",
-        "FVTGEDataReportingFinalUpdatedAug2826.xlsx",
-        "FVTGEDataReportingSept252026.xlsx",
-        "FVTGEDataReportingOct082026.xlsx",
-        "FVTTransparencySpreadsheetNovember16thFinal.xlsx",
-    }
+
+
+@dataclass(frozen=True)
+class EarlierList:
+    """A list ED published before the finding's that no release above registers. It was looked at and
+    is not used, so its link on ED's page is not news. The strict reader still refuses it."""
+
+    compiled: str
+    url: str
+    sha256: str
+    why: str
+
+
+_FILES = "https://fsapartners.ed.gov/sites/default/files"
+UNUSED_LISTS = (
+    EarlierList(
+        "2026-08-25",
+        f"{_FILES}/2026-08/FVTGEDataReportingFinalUpdatedAug2826.xlsx",
+        "cf8e7831817460f83ac0637de2160fa46c2d0c3956810721352e7edba79361bb",
+        "its columns were never registered; ED replaced it on 25 September 2026",
+    ),
+    EarlierList(
+        "2026-09-21",
+        f"{_FILES}/2026-09/FVTGEDataReportingSept252026.xlsx",
+        "14f5151b1c3ef78c724405dbb17a219526b8e730b26fc2f836a928dbe1979f7d",
+        "its columns were never registered; ED replaced it on 8 October 2026",
+    ),
+    EarlierList(
+        "2026-11-09",
+        f"{_FILES}/2026-11/FVTTransparencySpreadsheetNovember16thFinal.xlsx",
+        "7605eb392c80f0e301687bae54590a9386caf952ee63537b9943ee723d1bdb7c",
+        "ED replaced it on 11 December 2026, before the finding was refreshed",
+    ),
 )
+# File names of every list older than the finding's. ED's page still links them.
+EARLIER_LISTS = frozenset(x.url.rsplit("/", 1)[-1] for x in (AUG, OCT, *UNUSED_LISTS))
 
 
 def refuse(msg: str) -> None:

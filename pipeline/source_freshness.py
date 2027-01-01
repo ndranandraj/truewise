@@ -19,15 +19,12 @@ import sys
 import requests
 
 from pipeline.build_canonical_profiles import SCORECARD_RELEASE
+from pipeline.build_fvtge_source import ANNOUNCEMENT as FVTGE_PAGE
 from pipeline.build_fvtge_source import EARLIER_LISTS
 from pipeline.build_fvtge_source import SOURCE_URL as FVTGE_SOURCE_URL
 from pipeline.config import BULK_FILES, SCORECARD_DATA_HOME
 from pipeline.download import HEADERS
 
-FVTGE_PAGE = (
-    "https://fsapartners.ed.gov/knowledge-center/library/electronic-announcements/2026-08-11/"
-    "guidance-fvt/ge-data-reporting-stats-early-implementation-and-next-steps-publication"
-)
 EXIT_NEWER, EXIT_UNREADABLE = 1, 2
 
 

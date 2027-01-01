@@ -126,6 +126,9 @@ layout-check-*/
 sectnav-focus/
 sectnav-focus-*/
 
+# The FVT/GE list monitor's report (pipeline/fvtge_monitor_run.py)
+monitor-out/
+
 # Stage 4.1 canonical-profile pilot (measurements only, never deployed)
 pilot/
 
