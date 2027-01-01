@@ -9,7 +9,10 @@ tests/major_card_draw.js draws every card in real browsers; these need no browse
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -111,6 +114,32 @@ def test_no_two_cards_look_the_same_and_no_placeholder_is_printed(data):
     assert len({h for h in heads if h[0] == "Columbia College"}) > 1  # told apart by place
     for name, place in heads:
         assert name and "ZZ" not in place and "None" not in place, name
+
+
+def test_two_builds_of_the_same_data_give_the_same_file():
+    """DuckDB returns unordered rows in any order, and a set of strings follows Python's hash seed: the
+    first version numbered the majors differently in every build (1 January 2027)."""
+    code = (
+        "import duckdb, hashlib, json, pathlib, sys\n"
+        "from pipeline import build_site\n"
+        "import pipeline.build_major_card as mc\n"
+        "build_site.PARQUET_DIR = pathlib.Path(sys.argv[1])\n"
+        "con = duckdb.connect()\n"
+        "con.execute('SET enable_progress_bar=false')\n"
+        "print('sum', hashlib.sha256(json.dumps(mc.card_data(con)).encode()).hexdigest())\n"
+    )
+    runs = [
+        subprocess.Popen(
+            [sys.executable, "-c", code, str(PUBLISHED)],
+            cwd=ROOT,
+            env={**os.environ, "PYTHONHASHSEED": seed},
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        for seed in ("1", "2", "3")
+    ]
+    sums = [next(x for x in r.communicate()[0].splitlines() if x.startswith("sum")) for r in runs]
+    assert len(set(sums)) == 1, sums
 
 
 def test_an_unchecked_release_stops_the_build(monkeypatch):

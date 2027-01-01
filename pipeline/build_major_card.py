@@ -78,7 +78,8 @@ def card_data(con) -> dict:
         f"""SELECT opeid6, unitid, cip_code, cip_desc, earnings, earnings_count_4yr
         FROM {programs_sql(src)}
         WHERE credential_level = '3' AND earnings_horizon = '4yr_after_completion'
-          AND earnings_count_4yr >= ?""",
+          AND earnings_count_4yr >= ?
+        ORDER BY opeid6, cip_code, unitid""",  # majors are numbered in this order, in every build
         [MIN_GRADUATES],
     ).fetchall():
         if row[1] in slugs:
@@ -99,7 +100,7 @@ def card_data(con) -> dict:
         # program_unit puts a shared program on the main campus wherever the main campus offers it.
         unit = min(Counter(r[1] for r in rows).items(), key=lambda kv: (-kv[1], kv[0]))[0]
         slug, school = slugs[unit], schools[unit]
-        for other in campuses[ope] - {unit}:
+        for other in sorted(campuses[ope] - {unit}):
             same[slugs[other]] = slug
         if len(rows) < MIN_MAJORS:
             few[slug] = len(rows)
