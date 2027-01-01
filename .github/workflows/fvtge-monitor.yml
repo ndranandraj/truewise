@@ -1,0 +1,102 @@
+name: FVT/GE list monitor
+
+# Has ED replaced its list of colleges with missing FVT/GE reports? The rules are in
+# pipeline/fvtge_monitor.py. It never commits or publishes: it reads ED's page, keeps the monitor's own
+# issues current, and saves a report.
+#
+# Three signals, kept apart:
+#   * Execution. A green run completed: every issue action was delivered and the report was uploaded.
+#     Only then is Healthchecks pinged, whatever ED's page showed. A red run means the monitor failed.
+#   * Source checks and review. In the report and the issues, never in this job's colour.
+#
+# The ping address is a credential: it lives only in the HC_PING_FVTGE secret, and the request carries
+# nothing. Healthchecks expects one a day (1 day, plus 1 day of grace), in every mode.
+#
+# NOT SCHEDULED YET. The contract asks for six tests on the real services first. Then add:
+#   schedule:
+#     - cron: "17 9 * * *"   # every day; the monitor itself decides whether a check of ED is due.
+#                              Early, because GitHub has started a scheduled job here ten hours late.
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to do
+        type: choice
+        options: [check, notification test]
+        default: check
+
+permissions:
+  contents: read
+  issues: write
+  actions: read   # the last completed run's report
+
+concurrency:
+  group: fvtge-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHECK: ${{ inputs.what != 'notification test' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # when a list reached the registry is read from main's history
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Open a test issue and comment on it
+        if: env.CHECK == 'false'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m pipeline.fvtge_monitor_run --notification-test
+
+      - name: Check ED's list and keep the issues current
+        id: check
+        if: env.CHECK == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m pipeline.fvtge_monitor_run --out monitor-out
+
+      - name: Show the report
+        if: always() && env.CHECK == 'true'
+        run: cat monitor-out/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # The next run reads its clocks from this. Its name says whether it counts.
+      - name: Save the report
+        if: always() && env.CHECK == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.check.outputs.artifact || 'fvtge-monitor-incomplete' }}
+          path: monitor-out/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Tell Healthchecks the run completed
+        if: success() && env.CHECK == 'true' && github.ref == 'refs/heads/main'
+        env:
+          PING: ${{ secrets.HC_PING_FVTGE }}
+        run: |
+          if [ -z "$PING" ]; then
+            echo "::warning::HC_PING_FVTGE is not set, so nobody would notice if this stopped running."
+            [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; exit
+          fi
+          curl -fs -m 15 --retry 3 -o /dev/null "$PING" || { echo "::error::The ping was not delivered."; exit 1; }
+
+      - name: Tell Healthchecks the run failed
+        if: failure() && env.CHECK == 'true' && github.ref == 'refs/heads/main'
+        env:
+          PING: ${{ secrets.HC_PING_FVTGE }}
+        run: |
+          [ -n "$PING" ] || { echo "::warning::HC_PING_FVTGE is not set: the failure was not sent."; exit 0; }
+          curl -fs -m 15 --retry 3 -o /dev/null "$PING/fail" || echo "::error::The fail signal was not delivered."

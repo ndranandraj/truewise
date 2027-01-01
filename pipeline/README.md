@@ -62,6 +62,20 @@ new order lands with real data rather than alone. Even with unchanged raw files 
 - The Connecticut and Louisiana best-value lists swapping tied rows, unless the tie-order fix for
   those lists has landed first. Nothing else under `site/` moved (one thread, 13,472 files).
 
+## Watching ED's FVT/GE list
+
+`fvtge_monitor` holds the rules and `fvtge_monitor_run` carries them out, from
+`.github/workflows/fvtge-monitor.yml`. A run reads ED's announcement page, downloads the newest registered
+list and any list the registry does not know, and keeps the monitor's own GitHub issues current. It never
+commits, registers or publishes anything. To try it from your own machine (it reads ED and changes
+nothing):
+
+    python -m pipeline.fvtge_monitor_run --out monitor-out
+
+When it reports a new list, a person registers it in `RELEASES` in `build_fvtge_source`, or adds it to
+`UNUSED_LISTS` there with the reason. Setting `withdrawn` on a release is also a person's decision, never
+inferred from a missing link. The schedule is off until the tests on the real services have passed.
+
 ## Matching programs between snapshots
 
 `monitor_diff` matches a program on UNITID, CIP and credential level, and on OPEID6 as well when the
