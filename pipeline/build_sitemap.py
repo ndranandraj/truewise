@@ -33,6 +33,7 @@ STATIC = [
     "/k12/compare/",
     "/methodology/",
     "/earnings-test/",
+    "/card/",
     "/about/",
     "/about/embed/",
     "/findings/",

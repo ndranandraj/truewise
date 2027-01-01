@@ -57,6 +57,11 @@ async function openHomeSuggestions(page) {
   await page.waitForSelector('.h-search [role="option"]', { timeout: 8000 });
 }
 
+/* /card/: wait for the card the address asks for. */
+async function openCard(page) {
+  await page.waitForSelector("#mc-rows tr", { timeout: 15000 });
+}
+
 const ROUTES = [
   { label: "homepage", path: "/", kind: "static" },
   /* The homepage with its search suggestions open (November 2026): the list exists only after typing,
@@ -96,6 +101,24 @@ const ROUTES = [
           detail: `Enter with nothing chosen went to ${page.url()} instead of /value-check/?q=baylor.` });
       }
       return { findings, steps: [{ step: "suggest", shown }, { step: "enter-opens-profile", landed }, { step: "enter-searches", searched }] };
+    } },
+  /* /card/ with a card open: it exists only after a college is chosen. The canvas's own text is checked by
+   * tests/major_card_draw.js; this measures the page around it, at every width and at 200% text. */
+  { label: "card", path: "/card/", kind: "static" },
+  { label: "card-open", path: "/card/?c=pennsylvania-state-university-main-campus&m=4201", kind: "flow",
+    prepare: openCard,
+    enlargedPrepare: openCard,
+    check: async (page) => {
+      const st = await page.evaluate(() => ({
+        rows: document.querySelectorAll("#mc-rows tr").length,
+        yours: (document.querySelector("#mc-rows tr.is-yours") || {}).textContent || "",
+        label: document.getElementById("mc-card").getAttribute("aria-label") || "",
+      }));
+      const findings = [];
+      if (st.rows < 50) findings.push({ kind: "card-rows", blocking: true, detail: `The table under the card has ${st.rows} majors.` });
+      if (!/Psychology/.test(st.yours) || !/Your major: Psychology/.test(st.label)) findings.push({ kind: "card-major", blocking: true,
+        detail: "The major in the address is not marked in the table and named in the image's text alternative." });
+      return { findings, steps: [{ step: "open-card", ...st }] };
     } },
   /* Value Check, ready: a search must produce results and the label must say the list is loaded. */
   { label: "value-check", path: "/value-check/", kind: "flow",

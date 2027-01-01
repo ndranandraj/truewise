@@ -60,6 +60,7 @@ jobs:
           python -m pipeline.build_stats_exposure
           python -m pipeline.build_fvtge
           python -m pipeline.build_earnings_test
+          python -m pipeline.build_major_card
           python -m pipeline.build_updates
           python -m pipeline.build_sitemap
           # Stamp styles.css with a content hash so a CSS change busts its own browser cache.
@@ -108,6 +109,8 @@ jobs:
       # failing. A focused link stayed partly under the fade on phones until October 2026.
       - name: Section links by keyboard (blocks deploy)
         run: node tests/sectnav_focus.js --out sectnav-focus
+      - name: Every card on /card/ (blocks deploy)
+        run: node tests/major_card_draw.js
       - name: Keep the section-links report
         if: always()
         uses: actions/upload-artifact@v4
