@@ -1,7 +1,8 @@
 """Generate the data bundled inside the `truewise-data` pip package.
 
 Reads data/parquet/value_check.parquet and writes, into the package's data dir:
-  * value_check.parquet - clean program-level table (real institutions only)
+  * value_check.parquet - clean program-level table (real institutions only), one row per campus,
+                          with the row that stands for each program marked (counted_once)
   * summary.json        - national + state summary (copied from the site build)
   * meta.json           - dataset version + provenance
 
@@ -21,6 +22,7 @@ import shutil
 import duckdb
 
 from pipeline.config import PARQUET_DIR, ROOT
+from pipeline.program_unit import programs_sql
 from pipeline.sorted_parquet import PROGRAM_KEY, write_sorted_parquet
 
 PKG_DATA = ROOT / "packages" / "truewise-data" / "truewise_data" / "data"
@@ -50,6 +52,12 @@ COLUMNS = [
     "debt_payback_years",
 ]
 
+# ED repeats one program's figures on every campus that shares a federal aid number, so counting rows
+# counts some programs several times: 4,803 failing undergraduate rows for 3,891 programs in the
+# November 2026 data. Version 0.1.0 left users to find that out. These columns say which row to count,
+# by the rule every figure on the site uses (pipeline/program_unit.py).
+PROGRAM_COLUMNS = ["counted_once", "n_campuses", "program_completers"]
+
 
 def main() -> None:
     vc = PARQUET_DIR / "value_check.parquet"
@@ -62,9 +70,14 @@ def main() -> None:
     write_sorted_parquet(
         con,
         f"""(
-            SELECT {", ".join(COLUMNS)}
-            FROM read_parquet('{vc}')
-            WHERE regexp_matches(unitid, '^[0-9]+$')
+            SELECT {", ".join(f"v.{c}" for c in COLUMNS)},
+                   p.unitid IS NOT NULL AS counted_once,
+                   p.n_campuses,
+                   p.completers_count AS program_completers
+            FROM read_parquet('{vc}') v
+            LEFT JOIN {programs_sql(vc)} p
+              USING (unitid, opeid6, cip_code, credential_level)
+            WHERE regexp_matches(v.unitid, '^[0-9]+$')
         )""",
         PROGRAM_KEY,
         out,
