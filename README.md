@@ -62,7 +62,7 @@ pip install truewise-data
 ```python
 import truewise_data as tw
 
-df = tw.load_value_check(decided_only=True)  # earnings vs a HS-grad benchmark, per program
+programs = tw.load_programs(decided_only=True)  # each program once: earnings vs a HS-grad benchmark
 ```
 
 ## Data sources

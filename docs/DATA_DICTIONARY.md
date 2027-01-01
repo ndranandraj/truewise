@@ -30,6 +30,15 @@ small-cohort values are `null` (never imputed). Distributed as `value_check.parq
 | `debt_to_earnings_ratio` | number | `debt_median ÷ earnings`. A plain ratio, **not** the federal amortized debt-to-earnings rate. |
 | `debt_payback_years` | number | Years for the yearly earnings premium over a HS grad to recoup the borrowed debt: `debt_median ÷ earnings_premium_state`. Null where there is no premium to recoup (fails the earnings-premium test or missing data) or no debt, so it is never negative. |
 
+The `truewise-data` package (0.2.0 and later) adds three columns, because ED repeats one program's
+figures on every campus that shares a federal aid number:
+
+| column | type | description |
+|---|---|---|
+| `counted_once` | boolean | True on the one row that stands for the program (`opeid6` x CIP x credential). Count these rows, or call `load_programs()`. |
+| `n_campuses` | integer | How many campus rows share the program. Null on the other rows. |
+| `program_completers` | number | Award count across those campuses. Null on the other rows. |
+
 ## `institutions.parquet`: completion and credential columns
 
 One row per institution, from ED's Institution file. The table above describes

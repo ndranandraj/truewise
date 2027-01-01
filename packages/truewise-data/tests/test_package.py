@@ -42,3 +42,29 @@ def test_summary_and_meta():
     m = tw.meta()
     assert m["license"] == "CC-BY-4.0"
     assert tw.DATA_VERSION == m["scorecard_release"]
+
+
+def test_programs_counted_once_reproduce_the_published_headline():
+    """The reason load_programs() exists: campus rows give a different, wrong count."""
+    s = tw.load_summary()
+    d = tw.load_programs(decided_only=True)
+    assert len(d) == s["programs_decided"]
+    fails = (d["value_flag"] == "fails_earnings_premium").sum()
+    assert fails == s["programs_fail_earnings_premium"]
+    assert not d.duplicated(["opeid6", "cip_code", "credential_level"]).any()
+    rows = tw.load_value_check(decided_only=True)
+    rows = rows[rows["credential_level"].isin(tw.UNDERGRADUATE)]
+    assert (rows["value_flag"] == "fails_earnings_premium").sum() > fails
+
+
+def test_graduate_programs_only_when_asked():
+    assert set(tw.load_programs()["credential_level"]) == set(tw.UNDERGRADUATE)
+    assert set(tw.load_programs(undergraduate_only=False)["credential_level"]) > set(
+        tw.UNDERGRADUATE
+    )
+
+
+def test_version_matches_the_installed_package():
+    from importlib.metadata import version
+
+    assert version("truewise-data") == tw.__version__
