@@ -1,0 +1,83 @@
+{
+  "frozen_on": "2027-01-01",
+  "scorecard_release": "2026-11-02",
+  "value_check_sha256": "7f4532f60490455e0a64cd5b2c151658bc0adde860240d54cc9230e1f14bc215",
+  "near_line": 0.1,
+  "predictions": {
+    "four_year": {
+      "programs": 37158,
+      "below": 2637,
+      "below_clear": 1523,
+      "below_near": 1114,
+      "above_near": 1567,
+      "above_clear": 32954,
+      "differs_on_national_line": 698
+    },
+    "one_year": {
+      "programs": 5271,
+      "below": 1254,
+      "below_clear": 782,
+      "below_near": 472,
+      "above_near": 559,
+      "above_clear": 3458,
+      "differs_on_national_line": 271
+    }
+  },
+  "past_changes": {
+    "one_year": {
+      "programs": 27727,
+      "below_in_older": 9119,
+      "below_in_newer": 5639,
+      "below_in_both": 5097,
+      "bands": [
+        {
+          "from": null,
+          "to": -0.2,
+          "programs": 4036,
+          "below_in_newer": 3194
+        },
+        {
+          "from": -0.2,
+          "to": -0.1,
+          "programs": 2372,
+          "below_in_newer": 1190
+        },
+        {
+          "from": -0.1,
+          "to": 0.0,
+          "programs": 2711,
+          "below_in_newer": 713
+        },
+        {
+          "from": 0.0,
+          "to": 0.1,
+          "programs": 2846,
+          "below_in_newer": 354
+        },
+        {
+          "from": 0.1,
+          "to": 0.2,
+          "programs": 2555,
+          "below_in_newer": 133
+        },
+        {
+          "from": 0.2,
+          "to": 0.5,
+          "programs": 5376,
+          "below_in_newer": 52
+        },
+        {
+          "from": 0.5,
+          "to": null,
+          "programs": 7831,
+          "below_in_newer": 3
+        }
+      ]
+    },
+    "four_year_line_only": {
+      "programs": 37158,
+      "earnings_changed": 0,
+      "changed_sides": 248
+    }
+  }
+}
