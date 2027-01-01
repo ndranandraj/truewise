@@ -63,6 +63,8 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /programs.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/major-card.css
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /components.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /components/table.js
@@ -76,6 +78,8 @@
 /assets/home-search.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 /assets/rankings.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+/assets/major-card.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 
 # Icons: change rarely.
@@ -108,6 +112,9 @@
 /colleges/*
   Cache-Control: public, max-age=3600
 /majors/*
+  Cache-Control: public, max-age=3600
+# The page and the figures its card is drawn from, kept equally long so they change together.
+/card/*
   Cache-Control: public, max-age=3600
 /lists/*
   Cache-Control: public, max-age=3600

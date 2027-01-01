@@ -1,5 +1,6 @@
 /* The homepage (homepage release, 30 September 2026; design plan Prototype C, approved 30
-   September). Loaded by the homepage only, after styles.css. */
+   September). Loaded after styles.css by the homepage and by /card/, which uses
+   the search box and its suggestions. */
 
 
 .home section { padding: var(--s10) 0; }

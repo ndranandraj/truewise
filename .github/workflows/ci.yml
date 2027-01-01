@@ -55,7 +55,7 @@ jobs:
           node tests/layout_enlarged_smoke.js
 
   section-links:
-    name: Section links in Linux browsers (builds two pages, publishes nothing)
+    name: Section links and cards in Linux browsers (builds three pages, publishes nothing)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -72,12 +72,15 @@ jobs:
           pip install -r requirements.txt
           npm ci
           npx playwright install --with-deps chromium firefox
-      - name: Build the two pages the check walks
+      - name: Build the pages the checks open
         run: python -m tests.build_sectnav_fixture
       # The same check also blocks the deploy, on the full build. This one answers on the pull request,
       # because text measures differently on Linux and the deploy job is too late to find that out.
       - name: Section links by keyboard
         run: node tests/sectnav_focus.js --out sectnav-focus
+      # /card/ draws its image in the reader's own font, and Linux's measures differently.
+      - name: Every card on /card/
+        run: node tests/major_card_draw.js
       - name: Keep the section-links report
         if: always()
         uses: actions/upload-artifact@v4

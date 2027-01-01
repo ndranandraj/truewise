@@ -1,0 +1,43 @@
+/* /card/, "Your college, by major" (Prototype V, approved 1 January 2027). Loaded by that page only, after
+   home.css, whose search box and suggestion list it uses. The card itself is a canvas, drawn by
+   assets/major-card.js from this page's colour tokens. */
+.mc { padding-top: var(--s8); padding-bottom: var(--s10); }
+.mc h1 { font-family: var(--display); font-size: var(--t-title); line-height: 1.1; letter-spacing: -0.02em; margin: var(--s2) 0 var(--s3); }
+.mc__lede { font-size: var(--t-lede); line-height: 1.5; color: var(--ink-soft); margin: 0 0 var(--s6); max-width: var(--measure); }
+.mc__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7); align-items: start; }
+.mc .h-search input { width: 100%; }
+@media (min-width: 900px) { .mc__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+#mc-major-box { margin-top: var(--s5); }
+#mc-major-box label { display: block; font-weight: 600; font-size: var(--t-ui); margin: 0 0 var(--s2); }
+#mc-major { width: 100%; min-height: 48px; font: inherit; padding: 10px 12px; border: 1px solid var(--control-border); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); }
+.mc__hint { font-size: var(--t-fine); color: var(--ink-faint); margin: var(--s2) 0 0; }
+.mc__msg { margin: var(--s4) 0 0; line-height: 1.5; max-width: var(--measure); }
+.mc__msg:empty { display: none; }
+.mc__result canvas { display: block; width: 100%; max-width: 480px; height: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+.mc__actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.mc__actions button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 20px; border: 1px solid var(--brand); border-radius: var(--r-sm); background: var(--brand); color: var(--paper); cursor: pointer; }
+.mc__actions .is-quiet { background: transparent; color: var(--brand); }
+.mc :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.mc [hidden] { display: none; }
+.mc__all { margin-top: var(--s9); }
+.mc__all h2 { font-family: var(--display); font-size: var(--t-section); margin: 0 0 var(--s3); }
+.mc__all p { max-width: var(--measure); line-height: 1.55; }
+.mc__all table { margin-top: var(--s5); width: 100%; max-width: 760px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mc__all th, .mc__all td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mc__all :is(th, td):first-child { text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.mc__all thead th, .mc__all thead th:first-child { font-size: var(--t-fine); font-weight: 600; background: var(--brand-50); border-bottom: 2px solid var(--brand); }
+.mc__all tr.is-yours > * { background: var(--brand-50); font-weight: 600; }
+.mc__all tr.is-yours > th { box-shadow: inset 3px 0 0 var(--brand); }
+@media (max-width: 480px) { .mc__all th, .mc__all td { padding: 10px 6px; } }
+/* At enlarged text on a phone three columns do not fit, so each major stacks: name, then earnings and
+   graduates with their own labels. Measured in the table's own text size, not the screen's width. */
+.mc__all { container-type: inline-size; }
+@container (max-width: 17em) {
+  .mc__all table, .mc__all tbody, .mc__all tr, .mc__all :is(th, td) { display: block; text-align: left; }
+  .mc__all thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mc__all tr { padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  .mc__all tbody :is(th, td) { border: 0; padding: 2px 0; }
+  .mc__all tbody th { font-weight: 600; }
+  .mc__all td:last-child::after { content: " graduates measured"; }
+}
+.mc__src { margin: var(--s7) 0 0; font-size: var(--t-fine); color: var(--ink-faint); }
