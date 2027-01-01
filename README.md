@@ -75,11 +75,11 @@ programs = tw.load_programs(decided_only=True)  # each program once: earnings vs
 
 Every release is archived on Zenodo with its data files and checksums:
 
-> Anandraj. (2026). Truewise: open US college program value data from the College Scorecard
-> (Version 0.1.0) [Data set and software]. Zenodo. https://doi.org/10.5281/zenodo.21781702
+> Anandraj. (2027). Truewise: open US college program value data from the College Scorecard
+> (Version 0.2.0) [Data set and software]. Zenodo. https://doi.org/10.5281/zenodo.21781702
 
-`10.5281/zenodo.21781702` always resolves to the latest version. To cite the exact version you
-used, v0.1.0 is `10.5281/zenodo.21781703`. `CITATION.cff` in this repository is machine-readable,
+`10.5281/zenodo.21781702` always resolves to the latest version, and its Zenodo page lists the DOI of
+each one. To cite the exact version you used, v0.1.0 is `10.5281/zenodo.21781703`. `CITATION.cff` in this repository is machine-readable,
 and GitHub's "Cite this repository" button reads from it.
 
 ## License
