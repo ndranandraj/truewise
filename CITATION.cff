@@ -24,6 +24,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.21781703
     description: DOI for version 0.1.0
+  - type: doi
+    value: 10.5281/zenodo.25884148
+    description: DOI for version 0.2.0
 keywords:
   - college-scorecard
   - education-data
