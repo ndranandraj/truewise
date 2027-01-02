@@ -24,9 +24,11 @@ def test_every_place_names_the_same_version():
         == version
     )
     assert _one("CITATION.cff", r"^version: (\S+)") == version
-    assert _one("README.md", r"\(Version ([\d.]+)\) \[Data set") == version
+    for page in ("README.md", "site/methodology/index.html"):
+        assert _one(page, r"\(Version ([\d.]+)\) \[Data set") == version, page
 
 
 def test_the_citation_year_is_the_release_year():
     year = _one("CITATION.cff", r'^date-released: "(\d{4})-\d\d-\d\d"')
-    assert _one("README.md", r"^> Anandraj\. \((\d{4})\)\.") == year
+    for page in ("README.md", "site/methodology/index.html"):
+        assert _one(page, r"Anandraj\. \((\d{4})\)\. Truewise") == year, page
